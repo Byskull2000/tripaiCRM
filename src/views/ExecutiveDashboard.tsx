@@ -237,7 +237,7 @@ export const ExecutiveDashboard: React.FC<ExecutiveDashboardProps> = ({ onNaviga
                 <td style={{ padding: '10px 12px', fontWeight: 600, color: '#1A1A1A' }}>{lead.customerName}</td>
                 <td style={{ padding: '10px 12px', color: '#555' }}>{lead.vehicleInterest}</td>
                 <td style={{ padding: '10px 12px' }}>
-                  <span style={{ fontSize: 11, background: '#FDF1EF', color: '#C0392B', padding: '2px 8px', borderRadius: 20, border: '1px solid #F5C6BE', fontWeight: 500 }}>{lead.source}</span>
+                  <span style={{ display: 'inline-block', whiteSpace: 'nowrap', fontSize: 11, background: '#FDF1EF', color: '#C0392B', padding: '2px 8px', borderRadius: 20, border: '1px solid #F5C6BE', fontWeight: 500 }}>{lead.source}</span>
                 </td>
                 <td style={{ padding: '10px 12px', color: '#555', fontSize: 12 }}>{lead.assignedTo}</td>
                 <td style={{ padding: '10px 12px' }}>
