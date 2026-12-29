@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Mail, MessageSquare, Phone, Send, Search } from 'lucide-react';
 import { messages } from '../data/mockData';
 import type { Message } from '../data/mockData';
@@ -17,6 +17,13 @@ export const CustomerInbox: React.FC = () => {
   const [search, setSearch] = useState('');
   const [channel, setChannel] = useState('all');
   const [reply, setReply] = useState('');
+  const [mobileDetail, setMobileDetail] = useState(false);
+  const inboxRef = useRef<HTMLDivElement>(null);
+
+  const showMobileDetail = (show: boolean) => {
+    setMobileDetail(show);
+    if (window.matchMedia('(max-width: 768px)').matches) inboxRef.current?.closest('main')?.scrollTo({ top: 0 });
+  };
 
   const filtered = messages.filter(m => {
     const matchSearch = m.from.toLowerCase().includes(search.toLowerCase()) || m.subject.toLowerCase().includes(search.toLowerCase());
@@ -27,7 +34,7 @@ export const CustomerInbox: React.FC = () => {
   const unreadCount = messages.filter(m => !m.read).length;
 
   return (
-    <div className="responsive-split" style={{ display:'flex', gap:16, height:'calc(100vh - 160px)', minHeight:500 }}>
+    <div ref={inboxRef} className={`responsive-split inbox ${mobileDetail ? 'inbox-show-detail' : ''}`} style={{ display:'flex', gap:16, height:'calc(100vh - 160px)', minHeight:500 }}>
       {/* Left panel */}
       <div className="split-side" style={{ width:320, flexShrink:0, display:'flex', flexDirection:'column', gap:10, maxHeight:'100%' }}>
         <div style={{ display:'flex', gap:8, alignItems:'center' }}>
@@ -62,14 +69,15 @@ export const CustomerInbox: React.FC = () => {
             const ch = channelConfig[msg.channel];
             const isSel = selected?.id === msg.id;
             return (
-              <div key={msg.id} onClick={() => setSelected(msg)} style={{
+              <button type="button" key={msg.id} onClick={() => { setSelected(msg); showMobileDetail(true); }} style={{
+                width:'100%', textAlign:'left',
                 padding:'10px 12px', borderRadius:8, cursor:'pointer',
                 background: isSel ? '#FDF1EF' : '#fff',
                 border: `1px solid ${isSel ? '#F5C6BE' : '#E8E6E2'}`,
                 transition:'all 0.12s ease',
               }}
-                onMouseEnter={e => { if(!isSel) (e.currentTarget as HTMLDivElement).style.background='#FAFAF9'; }}
-                onMouseLeave={e => { if(!isSel) (e.currentTarget as HTMLDivElement).style.background='#fff'; }}
+                onMouseEnter={e => { if(!isSel) (e.currentTarget as HTMLButtonElement).style.background='#FAFAF9'; }}
+                onMouseLeave={e => { if(!isSel) (e.currentTarget as HTMLButtonElement).style.background='#fff'; }}
               >
                 <div style={{ display:'flex', justifyContent:'space-between', marginBottom:3 }}>
                   <div style={{ display:'flex', alignItems:'center', gap:5 }}>
@@ -82,7 +90,7 @@ export const CustomerInbox: React.FC = () => {
                 <span style={{ color:ch.color, display:'inline-flex', alignItems:'center', gap:3, fontSize:10, background:`${ch.color}12`, padding:'1px 7px', borderRadius:10, border:`1px solid ${ch.color}25` }}>
                   {ch.icon} {ch.label}
                 </span>
-              </div>
+              </button>
             );
           })}
         </div>
@@ -90,11 +98,12 @@ export const CustomerInbox: React.FC = () => {
 
       {/* Right panel */}
       <div className="split-main" style={{ flex:1, display:'flex', flexDirection:'column', gap:12, minWidth:0 }}>
+        <button type="button" className="inbox-back" onClick={() => showMobileDetail(false)}>← Back to messages</button>
         {selected ? (
           <>
             <Card style={{ flex:1, display:'flex', flexDirection:'column' }}>
               <div style={{ borderBottom:'1px solid #E8E6E2', paddingBottom:14, marginBottom:16 }}>
-                <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
+                <div className="inbox-detail-header" style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', gap:8 }}>
                   <div>
                     <h3 style={{ fontSize:16, fontWeight:700, color:'#1A1A1A', marginBottom:3 }}>{selected.subject}</h3>
                     <div style={{ fontSize:12, color:'#888' }}>
@@ -133,9 +142,9 @@ export const CustomerInbox: React.FC = () => {
 
             {/* Reply box */}
             <Card>
-              <div style={{ display:'flex', gap:10, alignItems:'flex-end' }}>
+              <div className="inbox-reply" style={{ display:'flex', gap:10, alignItems:'flex-end' }}>
                 <textarea value={reply} onChange={e => setReply(e.target.value)} placeholder="Type your reply…" rows={3}
-                  style={{ flex:1, background:'#FAFAF9', border:'1px solid #D6D3CD', borderRadius:8, padding:'9px 12px', color:'#1A1A1A', fontSize:13, resize:'none' }}/>
+                  style={{ flex:1, minWidth:0, width:'100%', background:'#FAFAF9', border:'1px solid #D6D3CD', borderRadius:8, padding:'9px 12px', color:'#1A1A1A', fontSize:13, resize:'none' }}/>
                 <div style={{ display:'flex', flexDirection:'column', gap:7 }}>
                   <button onClick={() => { if (reply.trim()) demoToast('Reply sent'); setReply(''); }} style={{ background:'#C0392B', border:'none', borderRadius:8, padding:'9px 18px', color:'#fff', fontWeight:600, fontSize:13, cursor:'pointer', display:'flex', alignItems:'center', gap:5 }}>
                     <Send size={13}/> Send

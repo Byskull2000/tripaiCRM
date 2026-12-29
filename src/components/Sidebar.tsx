@@ -6,12 +6,13 @@ interface SidebarProps {
   activeView: View;
   onNavigate: (v: View) => void;
   collapsed: boolean;
+  mobile?: boolean;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate, collapsed }) => {
+export const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate, collapsed, mobile = false }) => {
   return (
     <aside
-      className="desktop-sidebar"
+      className={mobile ? "mobile-sidebar" : "desktop-sidebar"}
       style={{
         width: collapsed ? 56 : 220,
         minWidth: collapsed ? 56 : 220,

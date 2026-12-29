@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Sidebar } from './components/Sidebar';
 import { mobileNavItems } from './components/navigation';
 import type { View } from './components/navigation';
@@ -35,10 +35,25 @@ function findSearchTarget(query: string): View | null {
 function App() {
   const [activeView, setActiveView] = useState<View>('executive');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMenuRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = mobileMenuRef.current;
+    if (mobileMenuOpen && dialog && !dialog.open) dialog.showModal();
+    if (!mobileMenuOpen && dialog?.open) dialog.close();
+  }, [mobileMenuOpen]);
+
+  useEffect(() => {
+    const media = window.matchMedia('(min-width: 769px)');
+    const closeOnDesktop = () => { if (media.matches) setMobileMenuOpen(false); };
+    media.addEventListener('change', closeOnDesktop);
+    return () => media.removeEventListener('change', closeOnDesktop);
+  }, []);
   const [showLiveDemo, setShowLiveDemo] = useState(false);
   const [search, setSearch] = useState<{ view: View; query: string } | null>(null);
 
-  const navigate = (view: View) => { setSearch(null); setActiveView(view); };
+  const navigate = (view: View) => { setMobileMenuOpen(false); setSearch(null); setActiveView(view); };
   const runSearch = (query: string) => {
     const view = findSearchTarget(query);
     if (!view) return false;
@@ -77,7 +92,10 @@ function App() {
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minWidth: 0 }}>
         <Header
           activeView={activeView}
-          onToggleSidebar={() => setSidebarCollapsed(c => !c)}
+          onToggleSidebar={() => {
+            if (window.matchMedia('(max-width: 768px)').matches) setMobileMenuOpen(true);
+            else setSidebarCollapsed(c => !c);
+          }}
           onLiveDemo={() => setShowLiveDemo(true)}
           onNavigate={navigate}
           onSearch={runSearch}
@@ -99,6 +117,11 @@ function App() {
           </div>
         </main>
       </div>
+
+      <dialog ref={mobileMenuRef} className="mobile-menu" aria-label="Navigation menu" onClose={() => setMobileMenuOpen(false)}>
+        <button className="mobile-menu-close" onClick={() => setMobileMenuOpen(false)} aria-label="Close menu">×</button>
+        <Sidebar activeView={activeView} onNavigate={navigate} collapsed={false} mobile />
+      </dialog>
 
       {/* Mobile Bottom Navigation */}
       <nav className="bottom-nav" aria-label="Main">
