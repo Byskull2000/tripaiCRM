@@ -1,9 +1,9 @@
+import { createPortal } from 'react-dom';
 import React, { useState } from 'react';
 import { Phone, Mail, TrendingUp, Target, Star } from 'lucide-react';
 import { salespeople } from '../data/mockData';
 import { Card } from '../components/ui/Card';
 import { demoToast } from '../components/ui/toast';
-import { useEscapeKey } from '../components/ui/useEscapeKey';
 
 const statusConfig = {
   active:          { label: 'Active',         color: '#2D8653', bg: '#EBF5EE', border: '#BDE3CB' },
@@ -16,7 +16,6 @@ export const SalespersonDashboard: React.FC<{ initialSearch?: string }> = ({ ini
   const [search, setSearch] = useState(initialSearch ?? '');
   const [filter, setFilter] = useState<string>('all');
   const [selected, setSelected] = useState<typeof salespeople[0] | null>(null);
-  useEscapeKey(() => setSelected(null), selected !== null);
 
   const filtered = salespeople.filter(sp => {
     const matchSearch = sp.name.toLowerCase().includes(search.toLowerCase()) || sp.region.toLowerCase().includes(search.toLowerCase());
@@ -81,7 +80,7 @@ export const SalespersonDashboard: React.FC<{ initialSearch?: string }> = ({ ini
                 <div style={{ fontSize: 11, color: '#BBBBBB', fontWeight: 600 }}>#{sp.rank}</div>
               </div>
 
-              <div className="responsive-charts" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                 {[
                   { label: 'Sales MTD',  value: sp.salesMTD,                       icon: <TrendingUp size={11} />, color: '#C0392B' },
                   { label: 'Conv. Rate', value: `${sp.conversionRate}%`,            icon: <Target size={11} />,    color: '#2D8653' },
@@ -112,11 +111,13 @@ export const SalespersonDashboard: React.FC<{ initialSearch?: string }> = ({ ini
         })}
       </div>
 
-      {/* Detail Modal */}
-      {selected && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.3)', zIndex: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}
-          onClick={() => setSelected(null)}>
-          <div role="dialog" aria-modal="true" aria-label="Details" onClick={e => e.stopPropagation()} style={{ background: '#fff', border: '1px solid #E8E6E2', borderRadius: 12, padding: 28, width: 400, animation: 'bounce-in 0.3s ease', boxShadow: '0 20px 60px rgba(0,0,0,0.15)' }}>
+      {/* shortcut: the close button is the only control; update focus handling if controls are added. */}
+      {selected && createPortal(
+        <dialog ref={element => { if (element && !element.open) element.showModal(); }} aria-label="Details" onClose={() => setSelected(null)}
+          onClick={e => { if (e.target === e.currentTarget) setSelected(null); }}
+          onKeyDown={e => { if (e.key === 'Tab') { e.preventDefault(); e.currentTarget.querySelector('button')?.focus(); } }}
+          style={{ position: 'fixed', inset: 0, margin: 0, border: 0, width: '100%', height: '100%', maxWidth: 'none', maxHeight: 'none', background: 'rgba(0,0,0,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+          <div tabIndex={-1} ref={element => element?.focus()} onClick={e => e.stopPropagation()} style={{ background: '#fff', border: '1px solid #E8E6E2', borderRadius: 12, padding: 28, width: 400, maxWidth: '100%', maxHeight: 'calc(100dvh - 40px)', overflow: 'auto', animation: 'bounce-in 0.3s ease', boxShadow: '0 20px 60px rgba(0,0,0,0.15)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 20 }}>
               <div style={{ width: 52, height: 52, borderRadius: '50%', background: '#FDF1EF', border: '2px solid #F5C6BE', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 18, color: '#C0392B' }}>
                 {selected.name.split(' ').map(n => n[0]).join('').slice(0,2)}
@@ -144,7 +145,7 @@ export const SalespersonDashboard: React.FC<{ initialSearch?: string }> = ({ ini
             </div>
             <button onClick={() => setSelected(null)} style={{ marginTop: 16, width: '100%', background: '#fff', border: '1px solid #D6D3CD', color: '#555', borderRadius: 8, padding: '9px', fontWeight: 500, cursor: 'pointer', fontSize: 13 }}>Close</button>
           </div>
-        </div>
+        </dialog>, document.body
       )}
     </div>
   );

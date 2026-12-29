@@ -1,9 +1,9 @@
+import { createPortal } from 'react-dom';
 import React, { useState, useMemo } from 'react';
 import { Search, Grid, List, Car } from 'lucide-react';
 import { vehicles } from '../data/mockData';
 import type { Vehicle } from '../data/mockData';
 import { Card } from '../components/ui/Card';
-import { useEscapeKey } from '../components/ui/useEscapeKey';
 import { Badge } from '../components/ui/Badge';
 
 const statusBadge = (s: Vehicle['status']) => {
@@ -18,7 +18,6 @@ export const VehicleInventory: React.FC<{ initialSearch?: string }> = ({ initial
   const [view, setView] = useState<'grid' | 'list'>('grid');
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Vehicle | null>(null);
-  useEscapeKey(() => setSelected(null), selected !== null);
   const perPage = 24;
 
   const categories = ['all', ...Array.from(new Set(vehicles.map(v => v.category)))];
@@ -150,11 +149,13 @@ export const VehicleInventory: React.FC<{ initialSearch?: string }> = ({ initial
         </div>
       )}
 
-      {/* Detail Modal */}
-      {selected && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.3)', zIndex: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}
-          onClick={() => setSelected(null)}>
-          <div role="dialog" aria-modal="true" aria-label="Details" onClick={e => e.stopPropagation()} style={{ background: '#fff', border: '1px solid #E8E6E2', borderRadius: 12, padding: 28, width: 500, maxHeight: '80vh', overflow: 'auto', animation: 'bounce-in 0.3s ease', boxShadow: '0 20px 60px rgba(0,0,0,0.15)' }}>
+      {/* shortcut: the close button is the only control; update focus handling if controls are added. */}
+      {selected && createPortal(
+        <dialog ref={element => { if (element && !element.open) element.showModal(); }} aria-label="Details" onClose={() => setSelected(null)}
+          onClick={e => { if (e.target === e.currentTarget) setSelected(null); }}
+          onKeyDown={e => { if (e.key === 'Tab') { e.preventDefault(); e.currentTarget.querySelector('button')?.focus(); } }}
+          style={{ position: 'fixed', inset: 0, margin: 0, border: 0, width: '100%', height: '100%', maxWidth: 'none', maxHeight: 'none', background: 'rgba(0,0,0,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+          <div tabIndex={-1} ref={element => element?.focus()} onClick={e => e.stopPropagation()} style={{ background: '#fff', border: '1px solid #E8E6E2', borderRadius: 12, padding: 28, width: 500, maxWidth: '100%', maxHeight: 'calc(100dvh - 40px)', overflow: 'auto', animation: 'bounce-in 0.3s ease', boxShadow: '0 20px 60px rgba(0,0,0,0.15)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16 }}>
               <div>
                 <div style={{ fontSize: 19, fontWeight: 700, color: '#1A1A1A' }}>{selected.year} {selected.make} {selected.model}</div>
@@ -183,7 +184,7 @@ export const VehicleInventory: React.FC<{ initialSearch?: string }> = ({ initial
             </div>
             <button onClick={() => setSelected(null)} style={{ width: '100%', background: '#fff', border: '1px solid #D6D3CD', color: '#555', borderRadius: 8, padding: '9px', fontWeight: 500, cursor: 'pointer', fontSize: 13 }}>Close</button>
           </div>
-        </div>
+        </dialog>, document.body
       )}
     </div>
   );
