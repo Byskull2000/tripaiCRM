@@ -23,3 +23,12 @@ export const facebookCampaigns = [
   { id:'fb4', name:'MEI Group Brand Awareness',       status:'active',   impressions:310000, reach:201000, clicks:3100, ctr:1.00, cpl:0,   leads:0,  spend:1200, objective:'Brand Awareness' },
   { id:'fb5', name:'Summer SUV Clearance Event',      status:'paused',   impressions:44000,  reach:31000,  clicks:880,  ctr:2.00, cpl:150, leads:6,  spend:900,  objective:'Lead Generation' },
 ];
+
+/** An ad the way customers see it. The ones that are not live wait for the manager. */
+export interface AdPreview { vehicle: string; price: string; features: string; cta: string; live: boolean }
+
+export const adPreviews: AdPreview[] = [
+  { vehicle: '2025 Toyota RAV4 XLE', price: '$37,400', features: 'Heated Seats · Sunroof · Apple CarPlay', cta: 'Get your price', live: true },
+  { vehicle: '2025 Ford F-150 XLT', price: '$42,100', features: 'Tow Package · 360 Camera · Remote Start', cta: 'Book a test drive', live: true },
+  { vehicle: '2024 BMW X5 xDrive40i', price: '$67,500', features: 'Luxury · Premium Audio · Heads-Up Display', cta: 'Learn more', live: false },
+];

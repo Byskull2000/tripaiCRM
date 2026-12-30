@@ -1,5 +1,5 @@
 import {
-  BookOpen, CalendarDays, CarFront, ChartNoAxesColumn, Inbox, LayoutDashboard, Megaphone, MonitorCheck, Plug, Sparkles,
+  BookOpen, CalendarDays, CarFront, ChartNoAxesColumn, Inbox, LayoutDashboard, ListChecks, Megaphone, MonitorCheck, Plug, Sparkles,
   Target, UserCog, UsersRound,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -7,6 +7,7 @@ import { appointments, leads, localDate, messages, vehicles } from '../data/mock
 
 export type View =
   | 'executive'
+  | 'round'
   | 'salesperson'
   | 'inventory'
   | 'marketing'
@@ -26,6 +27,7 @@ export interface NavItem {
   /** For the phone bottom bar, when the label does not fit. */
   shortLabel?: string;
   icon: LucideIcon;
+  /** Fixed number next to the label; useNavCount() adds the ones that change. */
   count?: number;
   /** The count is something to act on, so it is highlighted. */
   alert?: boolean;
@@ -38,6 +40,7 @@ export const navGroups: NavGroup[] = [
     label: 'Overview',
     items: [
       { id: 'executive', label: 'Dashboard', shortLabel: 'Home', icon: LayoutDashboard },
+      { id: 'round', label: 'Daily round', shortLabel: 'Round', icon: ListChecks, alert: true },
       { id: 'ai-assistant', label: 'Assistant', icon: Sparkles },
     ],
   },
@@ -74,7 +77,7 @@ export const navItem = (view: View): NavItem => navItems.find(n => n.id === view
 export const navGroupOf = (view: View): NavGroup => navGroups.find(g => g.items.some(i => i.id === view))!;
 
 /** The most important screens, shown in the phone bottom bar. */
-export const mobileNavItems: NavItem[] = (['executive', 'leads', 'inbox', 'appointments', 'activtrak'] as View[]).map(navItem);
+export const mobileNavItems: NavItem[] = (['executive', 'round', 'leads', 'inbox', 'appointments'] as View[]).map(navItem);
 
 /** The signed-in user. The demo has a single one. */
 export const currentUser = { name: 'Jose Gonzalez', firstName: 'Jose', role: 'Day-to-Day Manager', company: 'MEI Group' };

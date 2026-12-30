@@ -6,9 +6,18 @@ export const guideSections: { view: View; summary: string; tips: string[] }[] = 
     view: 'executive',
     summary: 'Your home base. It starts with what needs a decision today, then shows how the month is going.',
     tips: [
-      "Start with Today's focus: the leads that have gone quiet and have the most money at stake.",
+      'Start with your daily round: it shows the next decisions and how much money depends on them.',
       'Ad approvals shows how many ads are waiting for your OK.',
       'Monthly revenue compares the team with the previous months.',
+    ],
+  },
+  {
+    view: 'round',
+    summary: 'The few decisions of the day, one at a time, each with its action ready.',
+    tips: [
+      'Swipe right to do it and left to leave it for later. On a computer, use the buttons.',
+      'You can edit any message before you send it, and undo your last answer.',
+      'It remembers where you stopped, and starts again every day.',
     ],
   },
   {
@@ -91,6 +100,7 @@ export const guideSections: { view: View; summary: string; tips: string[] }[] = 
 ];
 
 export const dailyTasks: { id: number; task: string; view: View; priority: 'High' | 'Medium' | 'Low' }[] = [
+  { id: 9, task: 'Go through your daily round', view: 'round', priority: 'High' },
   { id: 1, task: 'Review overnight leads and revenue', view: 'executive', priority: 'High' },
   { id: 2, task: 'Approve or reject the ads waiting for you', view: 'marketing', priority: 'High' },
   { id: 3, task: "Confirm that today's appointments are staffed", view: 'appointments', priority: 'High' },

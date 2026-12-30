@@ -10,7 +10,7 @@ The main user is the **day-to-day manager** (Jose Gonzalez in the demo), who rep
 
 | The manager's question | Where the CRM answers it |
 |---|---|
-| What do I do first today? | **Dashboard**, *Today's focus*: the leads with the most money at risk and the next step for each |
+| What do I do first today? | **Daily round**: about seven decisions, one at a time, each with its action ready to approve |
 | How much money are we letting go cold? | *Pipeline health*: open leads split into healthy, cooling and at risk, with their value |
 | Who is doing well, and who needs help? | **Performance**, **Salespeople** and **Activity** |
 | Which cars are costing us money? | **Inventory**, *Time on lot*: available vehicles past 60 days |
@@ -35,6 +35,7 @@ npm run lint
 | Group | Screen | File in `src/views/` |
 |---|---|---|
 | Overview | Dashboard | `ExecutiveDashboard.tsx` |
+| | Daily round | `DailyRound.tsx` |
 | | Assistant | `AIAssistant.tsx` |
 | Sales | Leads (table and board) | `LeadsFollowups.tsx` |
 | | Inbox | `CustomerInbox.tsx` |
@@ -89,10 +90,11 @@ Minimal and quiet: white surfaces, thin borders, one accent color. Color always 
 | `Card`, `CardHeader`, `CardButton` | Containers, and cards that are clickable as a whole |
 | `StatStrip`, `Delta`, `AnimatedNumber` | Key figures at the top of a screen |
 | `DataTable`, `Pagination` | Lists; `mobileRow` sets how a row looks on a phone |
+| `SwipeCard` | Deciding one thing at a time: right to do it, left for later. Always with buttons too |
 | `Drawer`, `Modal`, `Overlay` | Record details, forms and confirmations. Wrap them in `<AnimatePresence>` |
 | `DetailList`, `FigureRow`, `SectionLabel`, `Notice`, `EmptyState` | Content of detail panels, messages and empty results |
 | `Button`, `IconButton`, `Segmented` | Actions, and switching between views or filters |
-| `Field`, `Input`, `Select`, `SearchInput`, `FilterSelect`, `Switch` | Forms and filters |
+| `Field`, `Input`, `Textarea`, `Select`, `SearchInput`, `FilterSelect`, `Switch` | Forms and filters |
 | `Badge`, `StatusBadge`, `Tag`, `Avatar`, `Tile` | Status, labels, people and things |
 | `Meter`, `ScoreBar`, `ScoreRing` | Progress and scores |
 | `TrendArea`, `RankBars`, `TickBar` | Change over time, comparing amounts, parts of a whole |
@@ -114,8 +116,22 @@ The rules that decide what gets the manager's attention are in `src/data/insight
 |---|---|
 | Cooling lead | 4 days without contact |
 | Lead at risk | 10 days without contact |
-| Order of *Today's focus* | Budget × score, among the leads at risk |
+| Order of the leads at risk | Budget × score |
 | Aging vehicle | Available and more than 60 days on the lot |
+
+### The daily round
+
+`src/data/round.ts` picks the decisions from those rules, in this order:
+
+1. The customer who wrote and has no reply.
+2. The three leads at risk with the most to lose.
+3. The aging car that the most customers asked for, with a message ready for them.
+4. The car that has been on the lot the longest, of another model, with an ad ready.
+5. An ad that waits for approval.
+
+Each one has a main action, an alternative and *Later*. To hand a customer over, it suggests the salesperson who is active now and converts best. The suggested price cut is 3% (`PRICE_CUT`).
+
+The answers are in `src/data/roundProgress.ts`. They are saved in the browser and start again every day. With a real backend, that is the place to send each action.
 
 Some figures are samples that do not come from those records: the months before the current one, the activity of the team, the campaigns, the ad approval queue and the statistics of each integration.
 

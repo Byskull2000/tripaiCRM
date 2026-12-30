@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { ArrowRight, CalendarDays, CarFront, CircleDollarSign, Crosshair, HeartPulse, Megaphone, Target, TrendingUp, Trophy, UsersRound, Wallet } from 'lucide-react';
+import { ArrowRight, CalendarDays, CarFront, CircleCheck, CircleDollarSign, HeartPulse, ListChecks, Megaphone, Target, TrendingUp, Trophy, UsersRound, Wallet } from 'lucide-react';
 import { TickBar } from '../components/charts/TickBar';
 import { RankBars } from '../components/charts/RankBars';
 import { TrendArea } from '../components/charts/TrendArea';
+import { DecisionRow } from '../components/DecisionRow';
 import { LeadDrawer } from '../components/LeadDrawer';
 import { LeadRow } from '../components/LeadCells';
 import { leadColumns } from '../components/leadColumns';
@@ -13,25 +14,51 @@ import { Avatar, AvatarStack } from '../components/ui/Avatar';
 import { AnimatedNumber } from '../components/ui/AnimatedNumber';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
-import { Card, CardButton, CardHeader } from '../components/ui/Card';
+import { Card, CardHeader } from '../components/ui/Card';
 import { DataTable } from '../components/ui/DataTable';
 import { Page } from '../components/ui/Page';
 import { Delta, StatStrip } from '../components/ui/StatStrip';
-import { demoToast } from '../components/ui/toast';
-import { adQueue, adTotal, atRisk, focusLeads, growth, healthMeta, nextStep, openLeads, pipelineHealth, pipelineValue, quietDays, RISK_DAYS } from '../data/insights';
+import { adQueue, adTotal, atRisk, growth, healthMeta, openLeads, pipelineHealth, pipelineValue, RISK_DAYS } from '../data/insights';
 import { inventoryByCategory, kpiData, leadSourceData, leads, monthlySalesData, salespeople } from '../data/mockData';
 import type { Lead } from '../data/mockData';
-import { cn } from '../lib/cn';
+import { valueOf } from '../data/round';
+import { useRound } from '../data/roundProgress';
 import { compactMoney, money, percent } from '../lib/format';
 
 const topSalespeople = [...salespeople].sort((a, b) => a.rank - b.rank).slice(0, 7);
 const activeNow = salespeople.filter(s => s.status === 'active');
 const recentLeads = [...leads].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 6);
-const topFocus = focusLeads.slice(0, 3);
 
 const greeting = (hour: number) => (hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening');
 
-export function ExecutiveDashboard({ onNavigate }: { onNavigate: (view: View) => void }) {
+/** Door to the daily round: the next decisions, and one button to go through them. */
+function RoundCard({ onNavigate }: { onNavigate: (view: View, search?: string) => void }) {
+  const { open, pending, done } = useRound();
+  const next = [...pending, ...open.filter(d => !pending.includes(d))].slice(0, 3);
+
+  return (
+    <Card className="flex flex-col lg:max-xl:col-span-2">
+      <CardHeader icon={ListChecks} title="Your daily round"
+        action={<Badge tone={open.length ? 'accent' : 'good'}>{open.length ? `${open.length} ${open.length === 1 ? 'decision' : 'decisions'}` : 'Done'}</Badge>} />
+      {open.length ? (
+        <ol className="-mx-2 mb-4 space-y-0.5">
+          {next.map(d => <DecisionRow key={d.id} decision={d} onOpen={() => onNavigate('round', d.id)} />)}
+        </ol>
+      ) : (
+        <div className="flex flex-1 flex-col items-center justify-center gap-1 pb-4 text-center">
+          <CircleCheck className="mb-1 size-7 text-good" strokeWidth={1.6} />
+          <div className="font-medium">Done for today</div>
+          <p className="text-xs text-ink-3">You acted on {compactMoney(valueOf(done))}. The next round is ready tomorrow.</p>
+        </div>
+      )}
+      <Button variant={open.length ? 'primary' : 'secondary'} className="mt-auto w-full" onClick={() => onNavigate('round')}>
+        {!open.length ? 'See what you decided' : done.length || pending.length < open.length ? 'Continue the round' : `Start the round, ${compactMoney(valueOf(open))} at stake`}
+      </Button>
+    </Card>
+  );
+}
+
+export function ExecutiveDashboard({ onNavigate }: { onNavigate: (view: View, search?: string) => void }) {
   const [selected, setSelected] = useState<Lead | null>(null);
   const [now] = useState(() => new Date());
 
@@ -58,22 +85,7 @@ export function ExecutiveDashboard({ onNavigate }: { onNavigate: (view: View) =>
     >
       {/* Decide: what cannot wait */}
       <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-[1.35fr_1fr_1fr]">
-        <Card className="lg:max-xl:col-span-2">
-          <CardHeader icon={Crosshair} title="Today's focus" action={<Badge tone="accent">Ranked by value at risk</Badge>} />
-          <ol className="-mx-2 space-y-0.5">
-            {topFocus.map((lead, i) => (
-              <li key={lead.id} className={cn('relative flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-panel', i === 0 && 'bg-panel')}>
-                <span className="w-3 text-center text-xs text-ink-3">{i + 1}</span>
-                <Avatar name={lead.customerName} />
-                <div className="min-w-0 flex-1">
-                  <CardButton onClick={() => setSelected(lead)} className="block font-medium">{lead.customerName}</CardButton>
-                  <div className="text-xs text-ink-3"><span className="text-bad-ink">Quiet {quietDays(lead)} days</span> · {money(lead.budget)}</div>
-                </div>
-                <Button size="sm" variant={i === 0 ? 'primary' : 'secondary'} className="relative z-10" onClick={() => demoToast(`${nextStep[lead.status]}: ${lead.customerName}`)}>{nextStep[lead.status]}</Button>
-              </li>
-            ))}
-          </ol>
-        </Card>
+        <RoundCard onNavigate={onNavigate} />
 
         <Card>
           <CardHeader icon={HeartPulse} title="Pipeline health" action={viewAll('leads', 'Leads')} />

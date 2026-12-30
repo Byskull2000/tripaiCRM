@@ -5,6 +5,7 @@ import { allIntegrations } from '../data/integrations';
 import { currentUser, navGroups } from './navigation';
 import type { NavItem, View } from './navigation';
 import { Logo } from './Logo';
+import { useNavCount } from './useNavCount';
 import { Avatar } from './ui/Avatar';
 import { IconButton } from './ui/Button';
 import { demoToast } from './ui/toast';
@@ -22,7 +23,10 @@ interface SidebarProps {
 }
 
 export function Sidebar({ activeView, onNavigate, collapsed = false, onToggle, onClose }: SidebarProps) {
+  const countOf = useNavCount();
+
   const link = (item: NavItem) => {
+    const count = countOf(item);
     const active = item.id === activeView;
     const Icon = item.icon;
     return (
@@ -45,10 +49,10 @@ export function Sidebar({ activeView, onNavigate, collapsed = false, onToggle, o
         )}
         <Icon className="relative size-4 shrink-0" strokeWidth={active ? 2.1 : 1.8} />
         {!collapsed && <span className="relative flex-1 truncate text-left">{item.label}</span>}
-        {!collapsed && !!item.count && (
-          <span className={cn('relative text-2xs tabular-nums', item.alert ? 'min-w-4.5 rounded-full bg-accent px-1.5 text-center font-medium text-white' : 'text-ink-3')}>{item.count}</span>
+        {!collapsed && !!count && (
+          <span className={cn('relative text-2xs tabular-nums', item.alert ? 'min-w-4.5 rounded-full bg-accent px-1.5 text-center font-medium text-white' : 'text-ink-3')}>{count}</span>
         )}
-        {collapsed && item.alert && !!item.count && <span className="absolute top-1.5 right-2 size-1.5 rounded-full bg-accent" />}
+        {collapsed && item.alert && !!count && <span className="absolute top-1.5 right-2 size-1.5 rounded-full bg-accent" />}
       </button>
     );
   };

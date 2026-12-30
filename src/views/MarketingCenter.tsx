@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { CarFront, CircleDollarSign, Eye, LayoutGrid, MousePointerClick, Pause, Play, Plus, Rocket, Settings2, Target, ThumbsUp } from 'lucide-react';
+import { CircleDollarSign, Eye, LayoutGrid, MousePointerClick, Pause, Play, Plus, Rocket, Settings2, Target, ThumbsUp } from 'lucide-react';
+import { AdPreviewCard } from '../components/AdPreviewCard';
 import { Tile } from '../components/ui/Avatar';
-import { Badge, StatusBadge } from '../components/ui/Badge';
+import { StatusBadge } from '../components/ui/Badge';
 import { Button, IconButton } from '../components/ui/Button';
 import { Card, CardHeader } from '../components/ui/Card';
 import { DataTable } from '../components/ui/DataTable';
@@ -14,7 +15,7 @@ import { Segmented } from '../components/ui/Segmented';
 import { StatStrip } from '../components/ui/StatStrip';
 import { demoToast } from '../components/ui/toast';
 import { adQueue } from '../data/insights';
-import { campaigns, facebookCampaigns } from '../data/marketing';
+import { adPreviews, campaigns, facebookCampaigns } from '../data/marketing';
 import type { Campaign } from '../data/marketing';
 import { cn } from '../lib/cn';
 import { compact, compactMoney, money, shortDate } from '../lib/format';
@@ -41,12 +42,6 @@ const fb = {
   leads: total(facebookCampaigns, c => c.leads),
   spend: total(facebookCampaigns, c => c.spend),
 };
-
-const adPreviews = [
-  { vehicle: '2025 Toyota RAV4 XLE', price: '$37,400', features: 'Heated Seats · Sunroof · Apple CarPlay', cta: 'Get your price', live: true },
-  { vehicle: '2025 Ford F-150 XLT', price: '$42,100', features: 'Tow Package · 360 Camera · Remote Start', cta: 'Book a test drive', live: true },
-  { vehicle: '2024 BMW X5 xDrive40i', price: '$67,500', features: 'Luxury · Premium Audio · Heads-Up Display', cta: 'Learn more', live: false },
-];
 
 type FacebookCampaign = (typeof facebookCampaigns)[number];
 const facebookColumns: Column<FacebookCampaign>[] = [
@@ -113,21 +108,7 @@ function FacebookTab() {
       <Card>
         <CardHeader title="Ads on Facebook" subtitle="How customers see them" />
         <div className="grid gap-4 md:grid-cols-3">
-          {adPreviews.map(ad => (
-            <article key={ad.vehicle} className="flex flex-col overflow-hidden rounded-xl border border-line">
-              <div className="flex h-32 shrink-0 items-center justify-center bg-panel"><CarFront className="size-11 text-line-strong" strokeWidth={1.2} /></div>
-              <div className="flex flex-1 flex-col p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="font-medium">{ad.vehicle}</h3>
-                  <Badge tone={ad.live ? 'good' : 'warn'} dot>{ad.live ? 'Live' : 'In review'}</Badge>
-                </div>
-                <div className="mt-1 text-lg font-semibold">{ad.price}</div>
-                <p className="mt-1 mb-3 text-xs text-ink-3">{ad.features}</p>
-                {/* Part of the ad picture, not a control. */}
-                <div aria-hidden className="mt-auto rounded-control bg-sunken py-2 text-center text-xs font-medium">{ad.cta}</div>
-              </div>
-            </article>
-          ))}
+          {adPreviews.map(ad => <AdPreviewCard key={ad.vehicle} ad={ad} />)}
         </div>
       </Card>
       <Card flush className="overflow-hidden">

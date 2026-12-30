@@ -14,6 +14,7 @@ import { ActivTrak } from './views/ActivTrak';
 import { AIAssistant } from './views/AIAssistant';
 import { Appointments } from './views/Appointments';
 import { CustomerInbox } from './views/CustomerInbox';
+import { DailyRound } from './views/DailyRound';
 import { ExecutiveDashboard } from './views/ExecutiveDashboard';
 import { IntegrationCenter } from './views/IntegrationCenter';
 import { LeadsFollowups } from './views/LeadsFollowups';
@@ -43,7 +44,7 @@ function App() {
 
   const closeLayer = useCallback(() => setLayer(null), []);
 
-  /** Opens a screen; `search` fills its search box (used by the global search). */
+  /** Opens a screen; `search` fills its search box, or is the decision to open in the daily round. */
   const navigate = (view: View, search?: string) => {
     setLayer(null);
     setQuery(search);
@@ -65,6 +66,7 @@ function App() {
   const renderView = (): ReactElement => {
     switch (activeView) {
       case 'executive':        return <ExecutiveDashboard onNavigate={navigate} />;
+      case 'round':            return <DailyRound onNavigate={navigate} initialId={query} />;
       case 'salesperson':      return <SalespersonDashboard initialSearch={query} />;
       case 'inventory':        return <VehicleInventory initialSearch={query} />;
       case 'marketing':        return <MarketingCenter />;
