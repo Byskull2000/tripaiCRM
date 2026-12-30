@@ -10,24 +10,27 @@ The main user is the **day-to-day manager** (Jose Gonzalez in the demo), who rep
 
 | The manager's question | Where the CRM answers it |
 |---|---|
-| What do I do first today? | **Daily round**: about seven decisions, one at a time, each with its action ready to approve |
+| What do I do first today? | **Daily round**: about eight decisions, one at a time, each with its action ready to approve |
 | How much money are we letting go cold? | *Pipeline health*: open leads split into healthy, cooling and at risk, with their value |
 | Who is doing well, and who needs help? | **Performance**, **Salespeople** and **Activity** |
-| Which cars are costing us money? | **Inventory**, *Time on lot*: available vehicles past 60 days |
-| Is the advertising worth it? | **Marketing**: spend, leads and cost per lead by campaign and platform |
+| Which cars are costing us money? | **Inventory**, *Profit*: what each car leaves after its days on the lot, and whether to keep it, lower its price or send it to auction |
+| What should we buy, and what not? | **Inventory**, *What to buy*: customers asking for each model against the cars for sale |
+| How long does a new customer wait for us? | **Performance**, *Response*: first reply times, who is waiting now and missed appointments |
+| Is the advertising worth it? | **Marketing**, *Profit*: cost per car sold and what each campaign leaves, not only the cost per lead |
 | Is anyone waiting for an answer? | **Inbox** (email, SMS, WhatsApp, Amazon Connect) and **Appointments** |
 
 The idea behind every screen: *managers want warnings, not reports*. Each one opens with a sentence that says what is going on, and puts what needs a decision above the numbers.
 
 ## Run it
 
-Requires Node.js 20 or newer.
+Requires Node.js 22.12 or newer (the tests need it).
 
 ```
 npm install
 npm run dev          # http://localhost:5173
 npm run build        # type check + production build into dist/
 npm run lint
+npm test             # business rules, with Vitest
 ```
 
 ## Screens
@@ -40,10 +43,10 @@ npm run lint
 | Sales | Leads (table and board) | `LeadsFollowups.tsx` |
 | | Inbox | `CustomerInbox.tsx` |
 | | Appointments (agenda and calendar) | `Appointments.tsx` |
-| | Inventory (grid and list) | `VehicleInventory.tsx` |
-| | Marketing | `MarketingCenter.tsx` |
+| | Inventory (stock, profit, what to buy) | `VehicleInventory.tsx`, `InventoryProfit.tsx`, `InventoryDemand.tsx` |
+| | Marketing (campaigns, profit, Facebook, create) | `MarketingCenter.tsx`, `MarketingProfit.tsx` |
 | Team | Salespeople | `SalespersonDashboard.tsx` |
-| | Performance | `TeamPerformance.tsx` |
+| | Performance (sales, response) | `TeamPerformance.tsx`, `TeamResponse.tsx` |
 | | Activity | `ActivTrak.tsx`, `ActivTrakDaily.tsx` |
 | Workspace | Integrations | `IntegrationCenter.tsx` |
 | | Users | `UserManagement.tsx` |
@@ -61,8 +64,8 @@ src/
 ├── components/
 │   ├── ui/            Global components, with no business logic
 │   ├── charts/        Global charts
-│   └── *.tsx          Shell, and the pieces that know about leads
-├── data/              Demo data and the rules calculated from it
+│   └── *.tsx          Shell, and the pieces that know about leads and cars
+├── data/              Demo data and the rules calculated from it, with their tests
 └── lib/               Formatting, status labels, icons and tones
 ```
 
@@ -119,6 +122,20 @@ The rules that decide what gets the manager's attention are in `src/data/insight
 | Order of the leads at risk | Budget × score |
 | Aging vehicle | Available and more than 60 days on the lot |
 
+The rules about money are next to the figures they use, each with its tests (`*.test.ts`):
+
+| File | Rule | Value |
+|---|---|---|
+| `profit.ts` | Profit today | Price − cost − $40 for each day on the lot |
+| | Keep a car | It still earns and has been here 60 days or less |
+| | Lower the price or send it to auction | Whichever leaves more. Lowering counts a 3% cut and 30 more days; the auction, the market value minus $400 in fees |
+| `demand.ts` | Buy more | As many customers as cars for sale, or more, and none of those cars is aging. With a car to show, it takes at least two customers |
+| | Offer what you have | The same, but some of those cars are aging |
+| | Stop buying | Four or more cars for each customer |
+| | The car a customer wants is not here | Suggest the same model of another year, or one of the same category, with the price closest to the budget |
+| `response.ts` | Goal for the first reply | 15 minutes |
+| `adProfit.ts` | Campaign that earns well | Its cars leave $3 or more for each ad dollar. Below $1 it loses money |
+
 ### The daily round
 
 `src/data/round.ts` picks the decisions from those rules, in this order:
@@ -126,14 +143,27 @@ The rules that decide what gets the manager's attention are in `src/data/insight
 1. The customer who wrote and has no reply.
 2. The three leads at risk with the most to lose.
 3. The aging car that the most customers asked for, with a message ready for them.
-4. The car that has been on the lot the longest, of another model, with an ad ready.
-5. An ad that waits for approval.
+4. The car to move that leaves the least, of another model, with the option that leaves more.
+5. A car to buy: the model that is running out with the most customers, when there is one below its market value.
+6. An ad that waits for approval.
 
-Each one has a main action, an alternative and *Later*. To hand a customer over, it suggests the salesperson who is active now and converts best. The suggested price cut is 3% (`PRICE_CUT`).
+Each one has a main action, an alternative and *Later*. To hand a customer over, it suggests the salesperson who is active now and converts best. When the car a customer wants is not for sale, the card says so and the message offers the closest one.
 
 The answers are in `src/data/roundProgress.ts`. They are saved in the browser and start again every day. With a real backend, that is the place to send each action.
 
 Some figures are samples that do not come from those records: the months before the current one, the activity of the team, the campaigns, the ad approval queue and the statistics of each integration.
+
+These are samples too, and their screens say so. Before anyone makes a decision with them, connect the source:
+
+| Sample figure | Where the real one comes from |
+|---|---|
+| What each car cost | CDK |
+| Market value of each car | Cox MMR |
+| Cost of a day on the lot ($40) and auction fee ($400) | The dealer's accounting |
+| Cars for sale elsewhere | MEI Acquisition |
+| First reply times | NEO CONNECT |
+| Missed appointments | The appointment calendar |
+| Cars sold and profit by campaign | Matching CDK sales with the leads of each ad |
 
 To connect real data, replace the exports of `src/data/` with API calls. The assistant's answers are in `src/data/assistant.ts`.
 

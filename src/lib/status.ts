@@ -33,6 +33,7 @@ export const appointmentStatus: Record<Appointment['status'], StatusMeta> = {
   pending: { label: 'Pending', tone: 'warn' },
   cancelled: { label: 'Cancelled', tone: 'bad' },
   completed: { label: 'Completed', tone: 'neutral' },
+  'no-show': { label: 'No-show', tone: 'bad' },
 };
 
 export const appointmentType: Record<Appointment['type'], string> = {

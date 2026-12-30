@@ -44,7 +44,7 @@ function App() {
 
   const closeLayer = useCallback(() => setLayer(null), []);
 
-  /** Opens a screen; `search` fills its search box, or is the decision to open in the daily round. */
+  /** Opens a screen; `search` fills its search box, or says which tab or decision to open. */
   const navigate = (view: View, search?: string) => {
     setLayer(null);
     setQuery(search);
@@ -68,7 +68,7 @@ function App() {
       case 'executive':        return <ExecutiveDashboard onNavigate={navigate} />;
       case 'round':            return <DailyRound onNavigate={navigate} initialId={query} />;
       case 'salesperson':      return <SalespersonDashboard initialSearch={query} />;
-      case 'inventory':        return <VehicleInventory initialSearch={query} />;
+      case 'inventory':        return <VehicleInventory initial={query} />;
       case 'marketing':        return <MarketingCenter />;
       case 'inbox':            return <CustomerInbox />;
       case 'leads':            return <LeadsFollowups initialSearch={query} />;

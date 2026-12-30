@@ -48,9 +48,10 @@ export const guideSections: { view: View; summary: string; tips: string[] }[] = 
   },
   {
     view: 'inventory',
-    summary: 'All vehicles from the CDK feed: days on lot, price and availability.',
+    summary: 'All vehicles from the CDK feed: what is for sale, what each car leaves and what to buy.',
     tips: [
-      'Vehicles over 60 days on the lot should trigger a price review.',
+      'Profit shows what each car leaves after its days on the lot, and whether to keep it, lower its price or send it to auction.',
+      'What to buy compares the customers who ask for each model with the cars you have.',
       "Filter by Available to see what's ready to show customers today.",
       'CDK keeps the inventory live, so there are no manual updates.',
     ],
@@ -59,6 +60,7 @@ export const guideSections: { view: View; summary: string; tips: string[] }[] = 
     view: 'marketing',
     summary: 'Ad campaigns across Meta, Google, Amazon, Instagram and NEO CONNECT.',
     tips: [
+      'Profit shows the cost per car sold. The cheapest leads are not always the ones that buy.',
       'Facebook has its own tab. Check the cost per lead there daily.',
       'A red budget bar means over 90% is spent: add money or pause the campaign.',
     ],
@@ -81,8 +83,12 @@ export const guideSections: { view: View; summary: string; tips: string[] }[] = 
   },
   {
     view: 'team-performance',
-    summary: 'The leaderboard. Compare people and regions by the metric you choose.',
-    tips: ["Sort by Sales MTD to see who's behind and needs coaching."],
+    summary: 'Sales and response. Compare people and regions by the metric you choose.',
+    tips: [
+      "Sort by Sales MTD to see who's behind and needs coaching.",
+      'Response shows how long new customers wait for the first reply. The goal is 15 minutes.',
+      'Many missed appointments usually mean nobody confirmed them the day before.',
+    ],
   },
   {
     view: 'activtrak',

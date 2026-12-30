@@ -21,6 +21,9 @@ export interface Salesperson {
   email: string;
   region: string;
   rank: number;
+  /** Appointments of this month that already took place, and how many customers did not come. */
+  appointmentsMTD: number;
+  noShowsMTD: number;
 }
 
 export interface Vehicle {
@@ -33,6 +36,10 @@ export interface Vehicle {
   vin: string;
   price: number;
   msrp: number;
+  /** What the dealer paid for it, with the work to get it ready. */
+  cost: number;
+  /** What it would bring today at a wholesale auction (Cox MMR). */
+  marketValue: number;
   mileage: number;
   status: VehicleStatus;
   category: string;
@@ -56,6 +63,8 @@ export interface Lead {
   score: number;
   notes: string;
   budget: number;
+  /** Minutes from the inquiry to our first answer; null while nobody has answered. */
+  firstReplyMinutes: number | null;
 }
 
 export interface Appointment {
@@ -66,7 +75,7 @@ export interface Appointment {
   time: string;
   salesperson: string;
   vehicle: string;
-  status: 'confirmed' | 'pending' | 'cancelled' | 'completed';
+  status: 'confirmed' | 'pending' | 'cancelled' | 'completed' | 'no-show';
   phone: string;
   notes: string;
 }
@@ -97,6 +106,12 @@ function seeded(seed: number) {
 }
 const rand = seeded(20261227);
 const int = (min: number, max: number) => min + Math.floor(rand() * (max - min + 1));
+
+/** A sequence of its own for each group of fields added later, so the older figures do not move. */
+const statusRand = seeded(6021);
+const costRand = seeded(4111);
+const replyRand = seeded(7307);
+const visitRand = seeded(1951);
 
 /** YYYY-MM-DD in the user's local time zone (toISOString would give the UTC date). */
 export function localDate(d: Date = new Date()): string {
@@ -138,17 +153,25 @@ function makeSalesperson(i: number): Salesperson {
     email: `${first.toLowerCase()}.${last.toLowerCase()}@example.com`,
     region: regions[i % regions.length],
     rank: 0, // set below from sales MTD
+    appointmentsMTD: 0, // set below, there are at least as many as sales
+    noShowsMTD: 0,
   };
 }
 
 export const salespeople: Salesperson[] = Array.from({ length: 45 }, (_, i) => makeSalesperson(i));
 [...salespeople].sort((a, b) => b.salesMTD - a.salesMTD || b.conversionRate - a.conversionRate)
   .forEach((sp, i) => { sp.rank = i + 1; });
+for (const sp of salespeople) {
+  sp.noShowsMTD = Math.floor(visitRand() * 7);
+  sp.appointmentsMTD = sp.salesMTD + sp.noShowsMTD + 2 + Math.floor(visitRand() * 9);
+}
 
 /** The top performer by units sold this month; the Live Demo story uses this person. */
 export const topPerformer: Salesperson = salespeople.reduce((best, sp) => (sp.rank < best.rank ? sp : best));
 
 // ─── Vehicles ────────────────────────────────────────────────────────────────
+
+const VEHICLES = 354;
 
 const vehicleData = [
   { make: 'Toyota', model: 'Camry', category: 'Sedan', basePrice: 28000 },
@@ -184,9 +207,15 @@ function demoVin(i: number, year: number): string {
   return `1TRPD5${letters[i % letters.length]}${(i * 3) % 10}0${yearCode}M${String(100000 + i).slice(-6)}`;
 }
 
+/** Half of the cars are available. Shuffled, so every model has some of each status. */
+const vehicleStatuses: VehicleStatus[] = Array.from({ length: VEHICLES }, (_, i) => (['available','available','available','reserved','sold','service'] as const)[i % 6]);
+for (let k = vehicleStatuses.length - 1; k > 0; k--) {
+  const j = Math.floor(statusRand() * (k + 1));
+  [vehicleStatuses[k], vehicleStatuses[j]] = [vehicleStatuses[j], vehicleStatuses[k]];
+}
+
 function makeVehicle(i: number): Vehicle {
   const base = vehicleData[i % vehicleData.length];
-  const statuses: VehicleStatus[] = ['available','available','available','reserved','sold','service'];
   const price = base.basePrice + int(-2000, 5999);
   const year = 2024 + int(0, 1);
   const pool = [...featurePool];
@@ -201,8 +230,10 @@ function makeVehicle(i: number): Vehicle {
     vin: demoVin(i, year),
     price,
     msrp: price + int(500, 3499),
+    cost: Math.round(price * (0.86 + costRand() * 0.1)),
+    marketValue: Math.round(price * (0.86 + costRand() * 0.12)),
     mileage: int(0, 14999),
-    status: statuses[i % statuses.length],
+    status: vehicleStatuses[i],
     category: base.category,
     fuelType: base.category === 'EV' ? 'Electric' : fuels[i % fuels.length],
     transmission: transmissions[i % transmissions.length],
@@ -211,7 +242,7 @@ function makeVehicle(i: number): Vehicle {
   };
 }
 
-export const vehicles: Vehicle[] = Array.from({ length: 354 }, (_, i) => makeVehicle(i));
+export const vehicles: Vehicle[] = Array.from({ length: VEHICLES }, (_, i) => makeVehicle(i));
 
 // ─── Leads ───────────────────────────────────────────────────────────────────
 
@@ -243,6 +274,7 @@ function makeLead(i: number): Lead {
     score: int(60, 99),
     notes: 'Customer expressed strong interest. Follow-up scheduled.',
     budget: int(25000, 64999),
+    firstReplyMinutes: null, // set below, once it is known who is still waiting
   };
 }
 
@@ -267,7 +299,7 @@ function makeAppointment(i: number): Appointment {
     time: times[i % times.length],
     salesperson: lead.assignedTo,
     vehicle: `${v.year} ${v.make} ${v.model} ${v.trim}`,
-    status: apptStatuses[i % apptStatuses.length],
+    status: offset < 0 ? (i % 3 === 0 ? 'no-show' : 'completed') : offset > 0 ? (i % 3 === 0 ? 'pending' : 'confirmed') : apptStatuses[i % apptStatuses.length],
     phone: lead.phone,
     notes: 'Customer confirmed via SMS. Vehicle prepped and ready.',
   };
@@ -278,15 +310,16 @@ export const appointments: Appointment[] = Array.from({ length: 24 }, (_, i) => 
 // ─── Messages ────────────────────────────────────────────────────────────────
 
 const channels: Message['channel'][] = ['email','sms','whatsapp','amazon-connect'];
-const subjects = [
-  'Interested in the 2025 Toyota RAV4',
+/** The car in a subject is always the one the customer wants. */
+const subjects: (string | ((car: string) => string))[] = [
+  car => `Interested in the ${car}`,
   'Question about financing options',
-  'Test drive request - BMW X5',
+  car => `Test drive request - ${car}`,
   'Trade-in inquiry for my Honda Accord',
-  'Is the Tesla Model Y still available?',
+  car => `Is the ${car} still available?`,
   'Following up on yesterday\'s visit',
-  'Pricing on Ford F-150 Platinum',
-  'Need more info on the Mercedes GLE',
+  car => `Pricing on the ${car}`,
+  car => `Need more info on the ${car}`,
   'Referral from a friend',
   'Saw your ad on Meta - interested!',
   'Want to schedule a test drive ASAP',
@@ -296,10 +329,11 @@ const subjects = [
 function makeMessage(i: number): Message {
   const lead = leads[i % leads.length];
   const daysAgo = int(0, 6);
+  const subject = subjects[i % subjects.length];
   return {
     id: `msg-${i + 1}`,
     from: lead.customerName,
-    subject: subjects[i % subjects.length],
+    subject: typeof subject === 'string' ? subject : subject(lead.vehicleInterest),
     preview: 'Hi, I saw your listing and I\'m very interested. Can we discuss options?',
     time: daysAgo === 0 ? `${int(1, 12)}h ago` : `${daysAgo}d ago`,
     read: i > 3,
@@ -309,6 +343,14 @@ function makeMessage(i: number): Message {
 }
 
 export const messages: Message[] = Array.from({ length: 32 }, (_, i) => makeMessage(i));
+
+// Each salesperson has a usual pace, from a couple of minutes to a few hours, and every reply varies around it.
+const pace = new Map(salespeople.map(sp => [sp.name, 3 * 60 ** replyRand()]));
+const unread = new Set(messages.filter(m => !m.read).map(m => m.leadId));
+for (const lead of leads) {
+  const minutes = Math.max(1, Math.round((pace.get(lead.assignedTo) ?? 30) * (0.5 + replyRand() * 1.2)));
+  lead.firstReplyMinutes = unread.has(lead.id) && lead.status === 'new' ? null : minutes;
+}
 
 // ─── KPI Summary (calculated from the records above) ─────────────────────────
 

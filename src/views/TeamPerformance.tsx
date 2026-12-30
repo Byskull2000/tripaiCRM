@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Award, MapPin, Percent, Trophy, UsersRound, Wallet } from 'lucide-react';
+import { Award, MapPin, Percent, Timer, Trophy, UsersRound, Wallet } from 'lucide-react';
 import { RankBars } from '../components/charts/RankBars';
 import { Avatar } from '../components/ui/Avatar';
 import { StatusBadge } from '../components/ui/Badge';
@@ -14,9 +14,11 @@ import { Segmented } from '../components/ui/Segmented';
 import { StatStrip } from '../components/ui/StatStrip';
 import { salespeople, topPerformer } from '../data/mockData';
 import type { Salesperson } from '../data/mockData';
+import { duration, responseSummary, waitingReplies } from '../data/response';
 import { cn } from '../lib/cn';
-import { compactMoney, percent } from '../lib/format';
+import { compactMoney, counted, percent } from '../lib/format';
 import { personStatus } from '../lib/status';
+import { TeamResponse } from './TeamResponse';
 
 type Metric = 'salesMTD' | 'salesYTD' | 'conversionRate' | 'avgDealValue';
 const metrics: Record<Metric, { label: string; format: (n: number) => string }> = {
@@ -31,7 +33,7 @@ const regions = [...new Set(salespeople.map(p => p.region))];
 const best = (m: Metric) => Math.max(...salespeople.map(p => p[m]));
 const average = (rows: Salesperson[], m: Metric) => rows.reduce((s, p) => s + p[m], 0) / rows.length;
 
-export function TeamPerformance() {
+function SalesTab() {
   const [metric, setMetric] = useState<Metric>('salesMTD');
   const [region, setRegion] = useState('all');
 
@@ -47,7 +49,7 @@ export function TeamPerformance() {
   });
 
   return (
-    <Page title="Performance" description={`${topPerformer.name} leads the month with ${topPerformer.salesMTD} vehicles. The team average is ${average(salespeople, 'salesMTD').toFixed(1)}.`}>
+    <>
       <StatStrip stats={[
         { label: 'Team size', icon: UsersRound, value: salespeople.length },
         { label: 'Average sales MTD', icon: Award, value: average(salespeople, 'salesMTD').toFixed(1) },
@@ -124,6 +126,25 @@ export function TeamPerformance() {
             </span>
           )} />
       </Card>
+    </>
+  );
+}
+
+type Tab = 'sales' | 'response';
+const description: Record<Tab, string> = {
+  sales: `${topPerformer.name} leads the month with ${topPerformer.salesMTD} vehicles. The team average is ${average(salespeople, 'salesMTD').toFixed(1)}.`,
+  response: `A new customer usually waits ${duration(responseSummary.typical)} for the first reply. ${counted(waitingReplies.length, 'customer is', 'customers are')} waiting now.`,
+};
+
+export function TeamPerformance() {
+  const [tab, setTab] = useState<Tab>('sales');
+  return (
+    <Page title="Performance" description={description[tab]}>
+      <Segmented label="Section" value={tab} onChange={setTab} className="self-start" options={[
+        { value: 'sales', label: 'Sales', icon: Trophy },
+        { value: 'response', label: 'Response', icon: Timer },
+      ]} />
+      {tab === 'sales' ? <SalesTab /> : <TeamResponse />}
     </Page>
   );
 }

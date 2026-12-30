@@ -1,7 +1,7 @@
 import { localDate } from '../data/mockData';
 
-/** $37,400 */
-export const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+/** $37,400, −$1,235 */
+export const money = (n: number) => `${Math.round(n) < 0 ? '−' : ''}$${Math.abs(Math.round(n)).toLocaleString('en-US')}`;
 
 /** $14.3M, $42K, $950 */
 export const compactMoney = (n: number) =>
@@ -15,6 +15,9 @@ export const compact = (n: number) =>
   : String(Math.round(n));
 
 export const percent = (n: number) => `${n.toFixed(1)}%`;
+
+/** 1 customer, 5 customers */
+export const counted = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** Parses YYYY-MM-DD as a local date (new Date(string) would read it as UTC). */
 function parseDay(day: string): Date {

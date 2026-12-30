@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { ArrowRight, CalendarDays, CarFront, CircleCheck, CircleDollarSign, HeartPulse, ListChecks, Megaphone, Target, TrendingUp, Trophy, UsersRound, Wallet } from 'lucide-react';
+import { ArrowRight, CalendarDays, CarFront, CircleCheck, CircleDollarSign, HandCoins, HeartPulse, ListChecks, Megaphone, Target, TrendingUp, Trophy, Wallet } from 'lucide-react';
 import { TickBar } from '../components/charts/TickBar';
 import { RankBars } from '../components/charts/RankBars';
 import { TrendArea } from '../components/charts/TrendArea';
@@ -21,6 +21,7 @@ import { Delta, StatStrip } from '../components/ui/StatStrip';
 import { adQueue, adTotal, atRisk, growth, healthMeta, openLeads, pipelineHealth, pipelineValue, RISK_DAYS } from '../data/insights';
 import { inventoryByCategory, kpiData, leadSourceData, leads, monthlySalesData, salespeople } from '../data/mockData';
 import type { Lead } from '../data/mockData';
+import { profitSummary } from '../data/profit';
 import { valueOf } from '../data/round';
 import { useRound } from '../data/roundProgress';
 import { compactMoney, money, percent } from '../lib/format';
@@ -120,7 +121,7 @@ export function ExecutiveDashboard({ onNavigate }: { onNavigate: (view: View, se
         { label: 'Leads', icon: Target, value: kpiData.leadsThisMonth, hint: `${kpiData.newLeadsToday} new today`, onClick: () => onNavigate('leads') },
         { label: 'Appointments today', icon: CalendarDays, value: kpiData.appointmentsToday, hint: `${kpiData.testDrivesToday} test drives`, onClick: () => onNavigate('appointments') },
         { label: 'Vehicles in stock', icon: CarFront, value: kpiData.inventoryCount, hint: `${kpiData.availableCount} available`, onClick: () => onNavigate('inventory') },
-        { label: 'Salespeople', icon: UsersRound, value: kpiData.activeSalespeople, hint: `${kpiData.activeNow} active now`, onClick: () => onNavigate('salesperson') },
+        { label: 'Profit per car sold', icon: HandCoins, value: profitSummary.perSoldCar, format: money, hint: 'with sample costs', onClick: () => onNavigate('inventory', 'profit') },
       ]} />
 
       {/* Understand: trends and mix */}

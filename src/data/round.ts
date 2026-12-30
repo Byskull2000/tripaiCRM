@@ -1,15 +1,18 @@
 // The daily round: the few decisions the manager should make today, each one with its action ready.
 // Everything is picked from the same records and rules as the rest of the app (see insights.ts).
 import { currentUser } from '../components/navigation';
-import { money } from '../lib/format';
+import { counted, money } from '../lib/format';
 import { channelLabel, leadStatus } from '../lib/status';
+import { belowMarket, listingsFor, modelOf, stockFor, stockNote, withAdvice } from './demand';
 import { adQueue, agingVehicles, atRisk, focusLeads, leadHealth, openLeads, quietDays } from './insights';
 import { adPreviews } from './marketing';
 import type { AdPreview } from './marketing';
 import { leads, messages, salespeople } from './mockData';
 import type { Lead, Salesperson, Vehicle } from './mockData';
+import { carAction, carMoney, stockMoney } from './profit';
+import type { CarAction, StockRow } from './profit';
 
-export type DecisionKind = 'reply' | 'lead' | 'car' | 'ad';
+export type DecisionKind = 'reply' | 'lead' | 'car' | 'buy' | 'ad';
 
 /** `label` goes on the button; `done` says what happened, once it is chosen. */
 interface Action { label: string; done: string }
@@ -37,13 +40,9 @@ export interface Decision {
   lead?: Lead;
 }
 
-/** Share taken off the price when a car needs a push. */
-export const PRICE_CUT = 0.03;
 const LEADS_PER_ROUND = 3;
 
 const firstName = (name: string) => name.split(' ')[0];
-const carName = (v: Vehicle) => `${v.year} ${v.make} ${v.model}`;
-const loweredPrice = (v: Vehicle) => Math.round((v.price * (1 - PRICE_CUT)) / 100) * 100;
 /** "6d ago" -> "6 days ago", for sentences. */
 const longTime = (time: string) => time.replace(/^(\d+)([hd]) ago$/, (_, n: string, unit: string) => `${n} ${unit === 'h' ? 'hour' : 'day'}${n === '1' ? '' : 's'} ago`);
 const nameList = new Intl.ListFormat('en', { type: 'conjunction' });
@@ -72,44 +71,75 @@ function handOver(lead: Lead): Pick<Decision, 'alt' | 'note'> {
 // ─── Aging cars, with the open leads that asked for the same model ───────────
 
 const agingCars = agingVehicles
-  .map(car => ({ car, buyers: openLeads.filter(l => l.vehicleInterest === carName(car)) }))
+  .map(car => ({ car, buyers: openLeads.filter(l => l.vehicleInterest === modelOf(car)) }))
   .sort((a, b) => b.car.daysOnLot - a.car.daysOnLot);
 /** The one most customers asked for; the oldest one if there is a tie. */
 const wanted = agingCars.filter(c => c.buyers.length > 0).sort((a, b) => b.buyers.length - a.buyers.length)[0];
-/** The oldest one, of another model. */
-const oldest = agingCars.find(c => !wanted || carName(c.car) !== carName(wanted.car));
+/** The one that leaves the least among those that should move, of another model. */
+const worst = stockMoney.find(row => row.action !== 'keep' && (!wanted || modelOf(row.car) !== modelOf(wanted.car)));
 
 const carFacts = (car: Vehicle) => [
   { label: 'On the lot', value: `${car.daysOnLot} days` },
   { label: 'Price', value: money(car.price) },
-  { label: 'Color', value: car.color },
+  { label: 'Profit today', value: money(carMoney(car).profit) },
 ];
+
+/** The button of each way to move a car. */
+function moveAction(action: CarAction, loweredPrice: number): Action {
+  return action === 'auction'
+    ? { label: carAction.auction.label, done: 'Sent to auction' }
+    : { label: `Lower to ${money(loweredPrice)}`, done: `Price lowered to ${money(loweredPrice)}` };
+}
 
 function wantedCar({ car, buyers }: { car: Vehicle; buyers: Lead[] }): Decision {
   const customers = buyers.length === 1 ? buyers[0].customerName : `${buyers.length} customers`;
   return {
-    id: `wanted-${car.id}`, kind: 'car', name: `${carName(car)} ${car.trim}`, reason: `${car.daysOnLot} days on the lot`, value: car.price,
-    headline: `${customers} asked for a ${carName(car)}, and this one has been here ${car.daysOnLot} days`,
+    id: `wanted-${car.id}`, kind: 'car', name: `${modelOf(car)} ${car.trim}`, reason: `${car.daysOnLot} days on the lot`, value: car.price,
+    headline: `${customers} asked for a ${modelOf(car)}, and this one has been here ${car.daysOnLot} days`,
     facts: carFacts(car),
     draft: {
       label: `Message to ${customers}`, to: nameList.format(buyers.map(l => l.customerName)),
-      text: `Hi ${buyers.length === 1 ? firstName(buyers[0].customerName) : '[first name]'}, this is ${currentUser.firstName} from ${currentUser.company}. You asked about the ${carName(car)}. We have a ${car.trim} in ${car.color.toLowerCase()} for ${money(car.price)}. Would you like to drive it this week?`,
+      text: `Hi ${buyers.length === 1 ? firstName(buyers[0].customerName) : '[first name]'}, this is ${currentUser.firstName} from ${currentUser.company}. You asked about the ${modelOf(car)}. We have a ${car.trim} in ${car.color.toLowerCase()} for ${money(car.price)}. Would you like to drive it this week?`,
     },
     main: { label: `Write to ${customers}`, done: `Message sent to ${customers}` },
-    alt: { label: `Lower to ${money(loweredPrice(car))}`, done: `Price lowered to ${money(loweredPrice(car))}` },
+    alt: moveAction('lower', carMoney(car).loweredPrice),
   };
 }
 
-function oldestCar({ car, buyers }: { car: Vehicle; buyers: Lead[] }): Decision {
+const outcome = (profit: number) => (profit >= 0 ? `leaves ${money(profit)}` : `loses ${money(-profit)}`);
+
+function worstCar({ car, holding, profit, loweredPrice, profitIfLowered, profitAtAuction, action }: StockRow): Decision {
   return {
-    id: `oldest-${car.id}`, kind: 'car', name: `${carName(car)} ${car.trim}`, reason: `${car.daysOnLot} days on the lot`, value: car.price,
-    headline: `This ${carName(car)} has been on the lot for ${car.daysOnLot} days`,
-    detail: buyers.length ? `${buyers.length} open ${buyers.length === 1 ? 'lead asks' : 'leads ask'} for this model.` : 'No open lead asks for this model.',
+    id: `move-${car.id}`, kind: 'car', name: `${modelOf(car)} ${car.trim}`, reason: `${car.daysOnLot} days on the lot`, value: car.price,
+    headline: profit > 0 ? `This ${modelOf(car)} earns less every day it waits` : `This ${modelOf(car)} no longer earns money`,
+    detail: `Keeping it for ${car.daysOnLot} days has cost ${money(holding)}.`,
     facts: carFacts(car),
-    draft: { label: 'Suggested ad', text: `${carName(car)} ${car.trim}, ${money(car.price)}. ${car.features.slice(0, 3).join(', ')}. Book your test drive today.` },
-    main: { label: 'Create this ad', done: 'Ad created' },
-    alt: { label: `Lower to ${money(loweredPrice(car))}`, done: `Price lowered to ${money(loweredPrice(car))}` },
+    note: `Sending it to auction ${outcome(profitAtAuction)}. Lowering the price ${outcome(profitIfLowered)}.`,
+    main: moveAction(action, loweredPrice),
+    alt: moveAction(action === 'auction' ? 'lower' : 'auction', loweredPrice),
   };
+}
+
+// ─── A car to buy: what customers ask for and is running out ─────────────────
+
+function carToBuy(): Decision[] {
+  const need = withAdvice('buy').find(d => listingsFor(d.model).some(l => belowMarket(l) > 0));
+  if (!need) return [];
+  const [best] = listingsFor(need.model);
+  const customers = need.customers.length;
+  return [{
+    id: `buy-${best.id}`, kind: 'buy', name: need.model, reason: `${counted(customers, 'customer asks', 'customers ask')} for one`,
+    headline: `${counted(customers, 'customer wants', 'customers want')} a ${need.model} and you have ${need.available.length ? `only ${need.available.length}` : 'none'}`,
+    detail: `There is one for sale in ${best.city} (${best.source}) with ${best.mileage.toLocaleString('en-US')} miles.`,
+    facts: [
+      { label: 'They ask', value: money(best.price) },
+      { label: 'Market value', value: money(best.marketValue) },
+      { label: 'You sell it for', value: money(need.usualPrice) },
+    ],
+    note: 'Example listing, until MEI Acquisition is connected.',
+    main: { label: 'Send to the buying team', done: 'Sent to the buying team' },
+    alt: { label: 'Not this one', done: 'Skipped this car' },
+  }];
 }
 
 // ─── Customers: the one waiting for a reply, and the leads with the most to lose ──
@@ -123,7 +153,7 @@ function replies(): Decision[] {
   return [{
     id: `reply-${message.id}`, kind: 'reply', name: lead.customerName, reason: `Wrote ${longTime(message.time)}`, value: lead.budget, lead,
     headline: `${lead.customerName} wrote ${longTime(message.time)} and has no reply`,
-    detail: `“${message.subject}”`,
+    detail: `“${message.subject}”. ${stockNote(lead)}`,
     facts: [
       { label: 'Channel', value: channelLabel[message.channel] },
       { label: 'Stage', value: leadStatus[lead.status].label },
@@ -146,12 +176,21 @@ const followUp: Partial<Record<Lead['status'], (car: string) => string>> = {
   proposal: car => `I went over your offer for the ${car} myself. Do you have five minutes today to look at it together?`,
 };
 
-function quietLead(lead: Lead): Decision {
+/** Never invites a customer to see a car that is not there. */
+export function followUpText(lead: Pick<Lead, 'status' | 'vehicleInterest' | 'budget'>): string {
+  const { available, alternative } = stockFor(lead);
+  if (available) return followUp[lead.status]?.(lead.vehicleInterest) ?? '';
+  return alternative
+    ? `I do not have a ${lead.vehicleInterest} right now, but I have a ${modelOf(alternative)} ${alternative.trim} for ${money(alternative.price)}. Would you like to see it?`
+    : `I do not have a ${lead.vehicleInterest} right now. Can I look for one for you?`;
+}
+
+export function quietLead(lead: Lead): Decision {
   const quiet = quietDays(lead);
   return {
     id: lead.id, kind: 'lead', name: lead.customerName, reason: `Quiet ${quiet} days`, value: lead.budget, lead,
     headline: `${lead.customerName} has not heard from us in ${quiet} days`,
-    detail: `Wants a ${lead.vehicleInterest}.`,
+    detail: `Wants a ${lead.vehicleInterest}. ${stockNote(lead)}`,
     facts: [
       { label: 'Stage', value: leadStatus[lead.status].label },
       { label: 'Score', value: `${lead.score} of 100` },
@@ -159,7 +198,7 @@ function quietLead(lead: Lead): Decision {
     ],
     draft: {
       label: 'Suggested message',
-      text: `Hi ${firstName(lead.customerName)}, this is ${currentUser.firstName}, the manager at ${currentUser.company}. ${followUp[lead.status]?.(lead.vehicleInterest) ?? ''}`.trim(),
+      text: `Hi ${firstName(lead.customerName)}, this is ${currentUser.firstName}, the manager at ${currentUser.company}. ${followUpText(lead)}`,
     },
     main: { label: 'Send message', done: 'Message sent' },
     ...handOver(lead),
@@ -185,7 +224,8 @@ export const decisions: Decision[] = [
   ...replyDecisions,
   ...focusLeads.filter(l => !alreadyIn.has(l.id)).slice(0, LEADS_PER_ROUND).map(quietLead),
   ...(wanted ? [wantedCar(wanted)] : []),
-  ...(oldest ? [oldestCar(oldest)] : []),
+  ...(worst ? [worstCar(worst)] : []),
+  ...carToBuy(),
   ...pendingAds(),
 ];
 

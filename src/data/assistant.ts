@@ -1,11 +1,13 @@
 // Answers of the demo assistant. They are built from the same records the dashboards show,
 // so the numbers always match. Replace `answer` with a call to a real model later.
-import { compactMoney, money } from '../lib/format';
+import { compactMoney, counted, money } from '../lib/format';
+import { demand, demandAdvice } from './demand';
 import { appointments, kpiData, leads, salespeople, vehicles } from './mockData';
+import { carAction, carMoney } from './profit';
 
 function longestOnLot(): string {
   const top = vehicles.filter(v => v.status === 'available').sort((a, b) => b.daysOnLot - a.daysOnLot).slice(0, 3);
-  return `Available vehicles with the most days on lot:\n\n${top.map((v, i) => `**${i + 1}. ${v.year} ${v.make} ${v.model} ${v.trim}** — ${v.daysOnLot} days (price ${money(v.price)})`).join('\n')}\n\n**Recommendation:** Consider a 3–5% price reduction or a targeted Meta campaign for these units.`;
+  return `Available vehicles with the most days on lot:\n\n${top.map((v, i) => `**${i + 1}. ${v.year} ${v.make} ${v.model} ${v.trim}** — ${v.daysOnLot} days, price ${money(v.price)}, profit today ${money(carMoney(v).profit)}. ${carAction[carMoney(v).action].label}.`).join('\n')}\n\nThe Profit tab of the inventory compares what each option would leave.`;
 }
 
 function topPerformers(): string {
@@ -22,19 +24,8 @@ function hottestLeads(): string {
 }
 
 function demandVsSupply(): string {
-  const rows = new Map<string, { leads: number; available: number }>();
-  for (const l of leads) {
-    const model = l.vehicleInterest.split(' ').slice(1).join(' ');
-    const r = rows.get(model) ?? { leads: 0, available: 0 };
-    r.leads++;
-    rows.set(model, r);
-  }
-  for (const v of vehicles) {
-    const r = rows.get(`${v.make} ${v.model}`);
-    if (r && v.status === 'available') r.available++;
-  }
-  const top = [...rows.entries()].sort((a, b) => b[1].leads / Math.max(1, b[1].available) - a[1].leads / Math.max(1, a[1].available)).slice(0, 3);
-  return `**Most leads per available unit:**\n\n${top.map(([m, r]) => `• ${m} — ${r.leads} leads, ${r.available} units available`).join('\n')}\n\nNEO CONNECT can auto-assign these leads to your top salespeople.`;
+  const top = [...demand].sort((a, b) => b.customers.length / Math.max(1, b.available.length) - a.customers.length / Math.max(1, a.available.length)).slice(0, 5);
+  return `**Most customers per car for sale:**\n\n${top.map(d => `• ${d.model} — ${counted(d.customers.length, 'customer')}, ${d.available.length} for sale. ${demandAdvice[d.advice].label}.`).join('\n')}\n\nThe What to buy tab of the inventory has every model.`;
 }
 
 function draftSms(): string {

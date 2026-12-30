@@ -1,14 +1,16 @@
-import { Mail, MessageSquare, Phone } from 'lucide-react';
+import { CarFront, Mail, MessageSquare, Phone } from 'lucide-react';
 import { LeadSource } from './LeadCells';
 import { Avatar } from './ui/Avatar';
 import { StatusBadge } from './ui/Badge';
 import { Button } from './ui/Button';
-import { DetailList, FigureRow, SectionLabel } from './ui/Details';
+import { DetailList, FigureRow, Notice, SectionLabel } from './ui/Details';
 import { ScoreRing } from './ui/Meter';
 import { Drawer } from './ui/Overlay';
 import { demoToast } from './ui/toast';
+import { stockFor, stockNote } from '../data/demand';
 import { healthMeta, isOpen, leadHealth, nextStep, quietDays } from '../data/insights';
 import type { Lead } from '../data/mockData';
+import { duration } from '../data/response';
 import { cn } from '../lib/cn';
 import { money, shortDate } from '../lib/format';
 import { leadStatus } from '../lib/status';
@@ -24,6 +26,7 @@ const contact = [
 export function LeadDrawer({ lead, onClose }: { lead: Lead; onClose: () => void }) {
   const quiet = quietDays(lead);
   const health = healthMeta[leadHealth(lead)];
+  const stock = stockFor(lead);
 
   return (
     <Drawer
@@ -49,6 +52,8 @@ export function LeadDrawer({ lead, onClose }: { lead: Lead; onClose: () => void 
         </div>
       </div>
 
+      {isOpen(lead) && <Notice tone={stock.available ? 'neutral' : 'warn'} icon={CarFront} title={lead.vehicleInterest}>{stockNote(lead)}</Notice>}
+
       <div>
         <SectionLabel>Details</SectionLabel>
         <DetailList items={[
@@ -57,6 +62,7 @@ export function LeadDrawer({ lead, onClose }: { lead: Lead; onClose: () => void 
           { label: 'Email', value: lead.email },
           { label: 'Phone', value: lead.phone },
           { label: 'Created', value: shortDate(lead.createdAt) },
+          { label: 'First reply', value: lead.firstReplyMinutes === null ? <span className="text-bad-ink">Still waiting</span> : `After ${duration(lead.firstReplyMinutes)}` },
           { label: 'Last contact', value: shortDate(lead.lastContact) },
         ]} />
       </div>

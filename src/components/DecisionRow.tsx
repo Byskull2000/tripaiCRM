@@ -1,14 +1,17 @@
 import type { ReactNode } from 'react';
-import { CarFront, Megaphone } from 'lucide-react';
+import { CarFront, Megaphone, ShoppingCart } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { CardButton } from './ui/Card';
 import { Avatar, Tile } from './ui/Avatar';
 import type { Decision } from '../data/round';
 import { cn } from '../lib/cn';
 import { money } from '../lib/format';
 
+const icons: Partial<Record<Decision['kind'], LucideIcon>> = { car: CarFront, buy: ShoppingCart, ad: Megaphone };
+
 /** The customer, or an icon for a car or an ad. */
 export function DecisionMedia({ decision: d }: { decision: Decision }) {
-  return d.lead ? <Avatar name={d.lead.customerName} /> : <Tile icon={d.kind === 'ad' ? Megaphone : CarFront} />;
+  return d.lead ? <Avatar name={d.lead.customerName} /> : <Tile icon={icons[d.kind]} />;
 }
 
 interface DecisionRowProps {

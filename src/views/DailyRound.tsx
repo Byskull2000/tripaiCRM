@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowRight, Check, CircleCheck, Clock, Pencil, RotateCcw, Undo2, UserRoundCheck } from 'lucide-react';
+import { ArrowRight, Check, CircleCheck, Clock, Pencil, RotateCcw, Scale, Undo2, UserRoundCheck } from 'lucide-react';
 import { AdPreviewCard } from '../components/AdPreviewCard';
 import { DecisionRow } from '../components/DecisionRow';
 import { LeadDrawer } from '../components/LeadDrawer';
@@ -28,6 +28,7 @@ const kindMeta: Record<DecisionKind, StatusMeta> = {
   reply: { label: 'Waiting for a reply', tone: 'bad' },
   lead: { label: 'Lead at risk', tone: 'bad' },
   car: { label: 'Aging car', tone: 'warn' },
+  buy: { label: 'Car to buy', tone: 'accent' },
   ad: { label: 'Ad to approve', tone: 'accent' },
 };
 
@@ -92,7 +93,7 @@ function DecisionCard({ decision: d, draft, onDraft, onAnswer, onOpenLead, focus
           </label>
         )}
 
-        {d.note && <Notice icon={UserRoundCheck}>{d.note}</Notice>}
+        {d.note && <Notice icon={d.lead ? UserRoundCheck : d.kind === 'car' ? Scale : undefined}>{d.note}</Notice>}
         {d.lead && <Button variant="ghost" size="sm" className="-ml-2.5" onClick={() => onOpenLead(d.lead!)}>See everything about {d.name.split(' ')[0]}<ArrowRight className="size-3.5" /></Button>}
       </div>
 

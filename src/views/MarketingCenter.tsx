@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CircleDollarSign, Eye, LayoutGrid, MousePointerClick, Pause, Play, Plus, Rocket, Settings2, Target, ThumbsUp } from 'lucide-react';
+import { CircleDollarSign, Eye, HandCoins, LayoutGrid, MousePointerClick, Pause, Play, Plus, Rocket, Settings2, Target, ThumbsUp } from 'lucide-react';
 import { AdPreviewCard } from '../components/AdPreviewCard';
 import { Tile } from '../components/ui/Avatar';
 import { StatusBadge } from '../components/ui/Badge';
@@ -21,6 +21,7 @@ import { cn } from '../lib/cn';
 import { compact, compactMoney, money, shortDate } from '../lib/format';
 import { sourceIcon } from '../lib/icons';
 import type { StatusMeta } from '../lib/status';
+import { MarketingProfit } from './MarketingProfit';
 
 const statusMeta: Record<Campaign['status'], StatusMeta> = {
   active: { label: 'Active', tone: 'good' },
@@ -155,7 +156,7 @@ function CreateTab() {
 }
 
 export function MarketingCenter() {
-  const [tab, setTab] = useState<'campaigns' | 'facebook' | 'create'>('campaigns');
+  const [tab, setTab] = useState<'campaigns' | 'profit' | 'facebook' | 'create'>('campaigns');
   const [platform, setPlatform] = useState('all');
   const filtered = campaigns.filter(c => platform === 'all' || c.platform === platform);
 
@@ -167,6 +168,7 @@ export function MarketingCenter() {
     >
       <Segmented label="Section" value={tab} onChange={setTab} className="self-start" options={[
         { value: 'campaigns', label: 'All campaigns', icon: LayoutGrid },
+        { value: 'profit', label: 'Profit', icon: HandCoins },
         { value: 'facebook', label: 'Facebook', icon: ThumbsUp },
         { value: 'create', label: 'Create', icon: Plus },
       ]} />
@@ -188,6 +190,7 @@ export function MarketingCenter() {
           </div>
         </>
       )}
+      {tab === 'profit' && <MarketingProfit />}
       {tab === 'facebook' && <FacebookTab />}
       {tab === 'create' && <CreateTab />}
     </Page>
