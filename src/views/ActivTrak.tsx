@@ -80,7 +80,7 @@ export function ActivTrak() {
     <Page
       title="Activity"
       description={`${countOf('productive')} of ${activityData.length} people are in work apps right now. ${withAlerts} have an alert.`}
-      actions={<><Badge tone="good" dot>ActivTrak connected</Badge><Button icon={RefreshCw} loading={syncing} onClick={sync}>{syncing ? 'Syncing' : 'Refresh'}</Button></>}
+      actions={<><Badge tone="good">ActivTrak connected</Badge><Button icon={RefreshCw} loading={syncing} onClick={sync}>{syncing ? 'Syncing' : 'Refresh'}</Button></>}
     >
       <Card>
         <CardHeader title="Right now" subtitle={`${activityData.length} people tracked`} />

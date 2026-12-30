@@ -172,7 +172,7 @@ export function Appointments() {
               <SectionLabel>Notes</SectionLabel>
               <p className="text-ink-2">{selected.notes}</p>
             </div>
-            {daysSince(selected.date) === 0 && <Badge tone="accent" dot>Happening today</Badge>}
+            {daysSince(selected.date) === 0 && <Badge tone="accent">Happening today</Badge>}
           </Drawer>
         )}
       </AnimatePresence>

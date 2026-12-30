@@ -72,7 +72,7 @@ function DecisionCard({ decision: d, draft, onDraft, onAnswer, onOpenLead, focus
       <div className="space-y-4 p-5 max-md:p-4">
         <div>
           <div className="mb-3 flex items-center justify-between gap-3">
-            <Badge tone={kind.tone} dot>{kind.label}</Badge>
+            <Badge tone={kind.tone}>{kind.label}</Badge>
             {d.value !== undefined && <span className="font-semibold tabular-nums">{money(d.value)}</span>}
           </div>
           <StepTitle focus={focus}>{d.headline}</StepTitle>

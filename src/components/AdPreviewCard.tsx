@@ -10,7 +10,7 @@ export function AdPreviewCard({ ad }: { ad: AdPreview }) {
       <div className="flex flex-1 flex-col p-4">
         <div className="flex items-start justify-between gap-2">
           <h3 className="font-medium">{ad.vehicle}</h3>
-          <Badge tone={ad.live ? 'good' : 'warn'} dot>{ad.live ? 'Live' : 'In review'}</Badge>
+          <Badge tone={ad.live ? 'good' : 'warn'}>{ad.live ? 'Live' : 'In review'}</Badge>
         </div>
         <div className="mt-1 text-lg font-semibold">{ad.price}</div>
         <p className="mt-1 mb-3 text-xs text-ink-3">{ad.features}</p>
