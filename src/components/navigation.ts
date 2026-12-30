@@ -1,9 +1,9 @@
-import React from 'react';
 import {
-  LayoutDashboard, Users, Car, Megaphone, MessageSquare,
-  Target, Calendar, Bot, BarChart3, Zap, BookOpen, Monitor, UserPlus,
+  BookOpen, CalendarDays, CarFront, ChartNoAxesColumn, Inbox, LayoutDashboard, Megaphone, MonitorCheck, Plug, Sparkles,
+  Target, UserCog, UsersRound,
 } from 'lucide-react';
-import { vehicles, leads, appointments, messages } from '../data/mockData';
+import type { LucideIcon } from 'lucide-react';
+import { appointments, leads, localDate, messages, vehicles } from '../data/mockData';
 
 export type View =
   | 'executive'
@@ -23,29 +23,58 @@ export type View =
 export interface NavItem {
   id: View;
   label: string;
-  icon: React.ReactNode;
-  badge?: number;
-  iconColor?: string;
+  /** For the phone bottom bar, when the label does not fit. */
+  shortLabel?: string;
+  icon: LucideIcon;
+  count?: number;
+  /** The count is something to act on, so it is highlighted. */
+  alert?: boolean;
 }
 
-export const navItems: NavItem[] = [
-  { id: 'executive',        label: 'Executive Dashboard',   icon: <LayoutDashboard size={16} />, iconColor: '#C0392B' },
-  { id: 'salesperson',      label: 'Salesperson Dashboard', icon: <Users size={16} />,           iconColor: '#2D8653' },
-  { id: 'inventory',        label: 'Vehicle Inventory',     icon: <Car size={16} />,             iconColor: '#1D6FA4', badge: vehicles.length },
-  { id: 'marketing',        label: 'Marketing Center',      icon: <Megaphone size={16} />,       iconColor: '#B45309' },
-  { id: 'inbox',            label: 'Customer Inbox',        icon: <MessageSquare size={16} />,   iconColor: '#6B4FA0', badge: messages.filter(m => !m.read).length },
-  { id: 'leads',            label: 'Leads & Follow-ups',    icon: <Target size={16} />,          iconColor: '#C0392B', badge: leads.length },
-  { id: 'appointments',     label: 'Appointments',          icon: <Calendar size={16} />,        iconColor: '#1D6FA4', badge: appointments.length },
-  { id: 'ai-assistant',     label: 'AI Sales Assistant',    icon: <Bot size={16} />,             iconColor: '#6B4FA0' },
-  { id: 'team-performance', label: 'Team Performance',      icon: <BarChart3 size={16} />,       iconColor: '#2D8653' },
-  { id: 'activtrak',        label: 'ActivTrak Activity',    icon: <Monitor size={16} />,         iconColor: '#C0392B' },
-  { id: 'integrations',     label: 'Integration Center',    icon: <Zap size={16} />,             iconColor: '#B45309' },
-  { id: 'users',            label: 'User Management',       icon: <UserPlus size={16} />,        iconColor: '#6B4FA0' },
-  { id: 'manager-guide',    label: 'Manager Guide',         icon: <BookOpen size={16} />,        iconColor: '#1D6FA4' },
+export interface NavGroup { label: string; items: NavItem[] }
+
+export const navGroups: NavGroup[] = [
+  {
+    label: 'Overview',
+    items: [
+      { id: 'executive', label: 'Dashboard', shortLabel: 'Home', icon: LayoutDashboard },
+      { id: 'ai-assistant', label: 'Assistant', icon: Sparkles },
+    ],
+  },
+  {
+    label: 'Sales',
+    items: [
+      { id: 'leads', label: 'Leads', icon: Target, count: leads.length },
+      { id: 'inbox', label: 'Inbox', icon: Inbox, count: messages.filter(m => !m.read).length, alert: true },
+      { id: 'appointments', label: 'Appointments', shortLabel: 'Calendar', icon: CalendarDays, count: appointments.filter(a => a.date === localDate()).length },
+      { id: 'inventory', label: 'Inventory', icon: CarFront, count: vehicles.length },
+      { id: 'marketing', label: 'Marketing', icon: Megaphone },
+    ],
+  },
+  {
+    label: 'Team',
+    items: [
+      { id: 'salesperson', label: 'Salespeople', icon: UsersRound },
+      { id: 'team-performance', label: 'Performance', icon: ChartNoAxesColumn },
+      { id: 'activtrak', label: 'Activity', icon: MonitorCheck },
+    ],
+  },
+  {
+    label: 'Workspace',
+    items: [
+      { id: 'integrations', label: 'Integrations', icon: Plug },
+      { id: 'users', label: 'Users', icon: UserCog },
+      { id: 'manager-guide', label: 'Guide', icon: BookOpen },
+    ],
+  },
 ];
 
-/** The five most important screens, shown in the phone bottom bar. */
-export const mobileNavItems: NavItem[] = (['executive', 'leads', 'appointments', 'activtrak', 'manager-guide'] as View[])
-  .map(id => navItems.find(n => n.id === id)!);
+export const navItems: NavItem[] = navGroups.flatMap(g => g.items);
+export const navItem = (view: View): NavItem => navItems.find(n => n.id === view)!;
+export const navGroupOf = (view: View): NavGroup => navGroups.find(g => g.items.some(i => i.id === view))!;
 
-export const viewLabels: Record<View, string> = Object.fromEntries(navItems.map(n => [n.id, n.label])) as Record<View, string>;
+/** The most important screens, shown in the phone bottom bar. */
+export const mobileNavItems: NavItem[] = (['executive', 'leads', 'inbox', 'appointments', 'activtrak'] as View[]).map(navItem);
+
+/** The signed-in user. The demo has a single one. */
+export const currentUser = { name: 'Jose Gonzalez', firstName: 'Jose', role: 'Day-to-Day Manager', company: 'MEI Group' };

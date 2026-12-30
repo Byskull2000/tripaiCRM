@@ -15,7 +15,7 @@ export function showToast(text: string, ms = 2600): void {
   timer = setTimeout(() => { message = null; emit(); }, ms);
 }
 
-export const demoToast = (action: string) => showToast(`${action} — demo only, no real action is taken.`);
+export const demoToast = (action: string) => showToast(`${action}. Demo only: nothing was sent or changed.`);
 
 export function subscribeToast(l: () => void) { listeners.add(l); return () => { listeners.delete(l); }; }
 export const getToast = () => message;

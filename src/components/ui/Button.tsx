@@ -1,92 +1,71 @@
-import React from 'react';
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { LoaderCircle } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { cn } from '../../lib/cn';
 
-type BtnVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'success' | 'outline';
-type BtnSize = 'sm' | 'md' | 'lg';
-
-const variantStyles: Record<BtnVariant, React.CSSProperties> = {
-  primary: {
-    background: '#C0392B',
-    color: '#FFFFFF',
-    fontWeight: 600,
-    border: '1px solid #C0392B',
-  },
-  secondary: {
-    background: '#FFFFFF',
-    color: '#1A1A1A',
-    fontWeight: 500,
-    border: '1px solid #D6D3CD',
-  },
-  outline: {
-    background: 'transparent',
-    color: '#C0392B',
-    fontWeight: 600,
-    border: '1px solid #C0392B',
-  },
-  ghost: {
-    background: 'transparent',
-    color: '#555555',
-    fontWeight: 500,
-    border: '1px solid transparent',
-  },
-  danger: {
-    background: '#FDF1EF',
-    color: '#C0392B',
-    fontWeight: 600,
-    border: '1px solid #F5C6BE',
-  },
-  success: {
-    background: '#2D8653',
-    color: '#fff',
-    fontWeight: 600,
-    border: '1px solid #2D8653',
-  },
+const variants = {
+  primary: 'bg-ink text-white hover:bg-ink/85 shadow-card',
+  secondary: 'bg-white text-ink ring-1 ring-inset ring-line-strong hover:bg-panel shadow-card',
+  soft: 'bg-accent-soft text-accent-ink hover:bg-accent-line/70',
+  ghost: 'text-ink-2 hover:bg-sunken hover:text-ink',
+  danger: 'bg-bad-soft text-bad-ink hover:bg-bad/15',
 };
 
-const sizeStyles: Record<BtnSize, React.CSSProperties> = {
-  sm: { padding: '5px 12px', fontSize: '12px', borderRadius: '6px', gap: '5px' },
-  md: { padding: '7px 16px', fontSize: '13px', borderRadius: '7px', gap: '6px' },
-  lg: { padding: '10px 22px', fontSize: '14px', borderRadius: '8px', gap: '7px' },
+const sizes = {
+  sm: 'h-8 px-2.5 text-xs gap-1.5 max-md:h-10 max-md:px-3',
+  md: 'h-9 px-3.5 text-sm gap-2 max-md:h-11',
 };
 
-interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: BtnVariant;
-  size?: BtnSize;
-  icon?: React.ReactNode;
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: keyof typeof variants;
+  size?: keyof typeof sizes;
+  icon?: LucideIcon;
   loading?: boolean;
+  children: ReactNode;
 }
 
-export const Button: React.FC<ButtonProps> = ({
-  variant = 'primary', size = 'md', icon, loading, children, style, ...props
-}) => (
-  <button
-    {...props}
-    style={{
-      display: 'inline-flex',
-      alignItems: 'center',
-      cursor: props.disabled ? 'not-allowed' : 'pointer',
-      opacity: props.disabled ? 0.55 : 1,
-      transition: 'all 0.15s ease',
-      fontFamily: 'Inter, sans-serif',
-      ...variantStyles[variant],
-      ...sizeStyles[size],
-      ...style,
-    }}
-    onMouseEnter={e => {
-      if (!props.disabled) {
-        if (variant === 'primary') (e.currentTarget as HTMLButtonElement).style.background = '#A93226';
-        else if (variant === 'secondary') (e.currentTarget as HTMLButtonElement).style.background = '#F7F6F4';
-        else if (variant === 'ghost') (e.currentTarget as HTMLButtonElement).style.background = '#F0EFED';
-      }
-    }}
-    onMouseLeave={e => {
-      if (!props.disabled) {
-        (e.currentTarget as HTMLButtonElement).style.background = variantStyles[variant].background as string;
-      }
-    }}
-  >
-    {loading
-      ? <span className="animate-spin" style={{ width: 13, height: 13, border: '2px solid currentColor', borderTopColor: 'transparent', borderRadius: '50%', display: 'inline-block' }} />
-      : icon}
-    {children}
-  </button>
-);
+/** `primary` is the one main action of a screen; everything else is `secondary` or `ghost`. */
+export function Button({ variant = 'secondary', size = 'md', icon: Icon, loading, className, children, ...props }: ButtonProps) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={cn(
+        'inline-flex shrink-0 items-center justify-center rounded-control font-medium whitespace-nowrap',
+        'transition-[background-color,color,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45',
+        variants[variant], sizes[size], className,
+      )}
+    >
+      {loading ? <LoaderCircle className="size-3.5 animate-spin" /> : Icon && <Icon className="size-3.5" strokeWidth={2} />}
+      {children}
+    </button>
+  );
+}
+
+interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  icon: LucideIcon;
+  /** Read by screen readers and shown on hover. */
+  label: string;
+  bordered?: boolean;
+  spinning?: boolean;
+}
+
+export function IconButton({ icon: Icon, label, bordered, spinning, className, children, ...props }: IconButtonProps) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      {...props}
+      className={cn(
+        'relative inline-flex size-9 shrink-0 items-center justify-center rounded-control text-ink-2 max-md:size-11',
+        'transition-[background-color,color,transform] duration-150 hover:text-ink active:scale-95 disabled:pointer-events-none disabled:opacity-40',
+        bordered ? 'bg-white shadow-card ring-1 ring-line-strong ring-inset hover:bg-panel' : 'hover:bg-sunken',
+        className,
+      )}
+    >
+      <Icon className={cn('size-4', spinning && 'animate-spin')} />
+      {children}
+    </button>
+  );
+}

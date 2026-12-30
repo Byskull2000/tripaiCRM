@@ -1,191 +1,170 @@
-import { createPortal } from 'react-dom';
-import React, { useState, useMemo } from 'react';
-import { Search, Grid, List, Car } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { AnimatePresence } from 'motion/react';
+import { CarFront, CircleDot, Hourglass, LayoutGrid, Rows3, SearchX, Shapes } from 'lucide-react';
+import { Tile } from '../components/ui/Avatar';
+import { StatusBadge, Tag } from '../components/ui/Badge';
+import { Button } from '../components/ui/Button';
+import { Card, CardButton } from '../components/ui/Card';
+import { DataTable } from '../components/ui/DataTable';
+import type { Column } from '../components/ui/DataTable';
+import { DetailList, EmptyState, FigureRow, Notice, SectionLabel } from '../components/ui/Details';
+import { FilterSelect, SearchInput } from '../components/ui/Field';
+import { Drawer } from '../components/ui/Overlay';
+import { Count, Page, Toolbar } from '../components/ui/Page';
+import { Pagination } from '../components/ui/Pagination';
+import { Segmented } from '../components/ui/Segmented';
+import { StatStrip } from '../components/ui/StatStrip';
+import { AGING_DAYS, agingVehicles } from '../data/insights';
 import { vehicles } from '../data/mockData';
 import type { Vehicle } from '../data/mockData';
-import { Card } from '../components/ui/Card';
-import { Badge } from '../components/ui/Badge';
+import { cn } from '../lib/cn';
+import { compactMoney, money } from '../lib/format';
+import { vehicleStatus } from '../lib/status';
 
-const statusBadge = (s: Vehicle['status']) => {
-  const map = { available: 'success', reserved: 'warning', sold: 'danger', service: 'info' } as const;
-  return <Badge variant={map[s]}>{s.charAt(0).toUpperCase() + s.slice(1)}</Badge>;
-};
+const PAGE_SIZE = 24;
+const statuses = Object.keys(vehicleStatus) as Vehicle['status'][];
+const categories = ['all', ...new Set(vehicles.map(v => v.category))];
+const countOf = (s: Vehicle['status']) => vehicles.filter(v => v.status === s).length;
+const agingValue = agingVehicles.reduce((s, v) => s + v.price, 0);
+const isAging = (v: Vehicle) => v.status === 'available' && v.daysOnLot > AGING_DAYS;
 
-export const VehicleInventory: React.FC<{ initialSearch?: string }> = ({ initialSearch }) => {
-  const [search, setSearch] = useState(initialSearch ?? '');
+function DaysOnLot({ vehicle }: { vehicle: Vehicle }) {
+  return <span className={cn('tabular-nums', isAging(vehicle) ? 'font-medium text-bad-ink' : 'text-ink-3')}>{vehicle.daysOnLot}d on lot</span>;
+}
+
+const columns: Column<Vehicle>[] = [
+  {
+    header: 'Vehicle',
+    cell: v => (
+      <span className="flex items-center gap-3">
+        <Tile icon={CarFront} />
+        <span>
+          <span className="block font-medium text-ink">{v.year} {v.make} {v.model}</span>
+          <span className="block text-xs text-ink-3">{v.trim} · {v.color}</span>
+        </span>
+      </span>
+    ),
+  },
+  { header: 'VIN', from: 'lg', cell: v => <span className="font-mono text-xs">{v.vin}</span> },
+  { header: 'Category', from: 'md', cell: v => v.category },
+  { header: 'Fuel', from: 'md', cell: v => v.fuelType },
+  { header: 'Status', cell: v => <StatusBadge status={vehicleStatus[v.status]} /> },
+  { header: 'Mileage', from: 'md', align: 'right', cell: v => v.mileage.toLocaleString('en-US') },
+  { header: 'Time', align: 'right', cell: v => <DaysOnLot vehicle={v} /> },
+  { header: 'Price', align: 'right', cell: v => <span className="font-medium text-ink">{money(v.price)}</span> },
+];
+
+export function VehicleInventory({ initialSearch = '' }: { initialSearch?: string }) {
+  const [search, setSearch] = useState(initialSearch);
   const [category, setCategory] = useState('all');
-  const [status, setStatus] = useState('all');
+  const [status, setStatus] = useState<Vehicle['status'] | 'all'>('all');
+  const [aging, setAging] = useState<'all' | 'aging'>('all');
   const [view, setView] = useState<'grid' | 'list'>('grid');
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Vehicle | null>(null);
-  const perPage = 24;
 
-  const categories = ['all', ...Array.from(new Set(vehicles.map(v => v.category)))];
-  const statuses = ['all', 'available', 'reserved', 'sold', 'service'];
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return vehicles.filter(v =>
+      (!q || `${v.year} ${v.make} ${v.model} ${v.color} ${v.vin}`.toLowerCase().includes(q))
+      && (category === 'all' || v.category === category)
+      && (status === 'all' || v.status === status)
+      && (aging === 'all' || isAging(v)));
+  }, [search, category, status, aging]);
+  const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-  const filtered = useMemo(() => vehicles.filter(v => {
-    const q = search.toLowerCase();
-    const matchSearch = !q || v.make.toLowerCase().includes(q) || v.model.toLowerCase().includes(q) || v.color.toLowerCase().includes(q) || v.vin.toLowerCase().includes(q);
-    const matchCat = category === 'all' || v.category === category;
-    const matchStatus = status === 'all' || v.status === status;
-    return matchSearch && matchCat && matchStatus;
-  }), [search, category, status]);
-
-  const paged = filtered.slice((page - 1) * perPage, page * perPage);
-  const totalPages = Math.ceil(filtered.length / perPage);
+  const filter = <T,>(set: (value: T) => void) => (value: T) => { set(value); setPage(1); };
+  const clear = () => { setSearch(''); setCategory('all'); setStatus('all'); setAging('all'); setPage(1); };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      {/* Summary */}
-      <div className="responsive-grid-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 14 }}>
-        {[
-          { label: 'Total Inventory', value: 354, color: '#1D6FA4' },
-          { label: 'Available', value: vehicles.filter(v => v.status === 'available').length, color: '#2D8653' },
-          { label: 'Reserved', value: vehicles.filter(v => v.status === 'reserved').length, color: '#B45309' },
-          { label: 'Sold MTD', value: vehicles.filter(v => v.status === 'sold').length, color: '#6B4FA0' },
-        ].map(item => (
-          <Card key={item.label}>
-            <div style={{ fontSize: 11, color: '#888', fontWeight: 600, marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.04em' }}>{item.label}</div>
-            <div style={{ fontSize: 30, fontWeight: 700, color: item.color }}>{item.value}</div>
-          </Card>
-        ))}
-      </div>
+    <Page title="Inventory" description={`${agingVehicles.length} available vehicles have been on the lot over ${AGING_DAYS} days. That is ${compactMoney(agingValue)} standing still.`}>
+      <StatStrip stats={[
+        { label: 'Total', value: vehicles.length, icon: CarFront, onClick: () => filter(setStatus)('all') },
+        ...statuses.map(s => ({
+          label: vehicleStatus[s].label, tone: vehicleStatus[s].tone, value: countOf(s),
+          selected: status === s, onClick: () => filter(setStatus)(status === s ? 'all' : s),
+        })),
+      ]} />
 
-      {/* Controls */}
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-        <div style={{ position: 'relative', flex: 1, minWidth: 200 }}>
-          <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#BBBBBB' }} />
-          <input value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} placeholder="Search make, model, VIN, color…"
-            style={{ width: '100%', background: '#fff', border: '1px solid #D6D3CD', borderRadius: 7, padding: '7px 12px 7px 30px', color: '#1A1A1A', fontSize: 13 }} />
-        </div>
-        <select value={category} onChange={e => { setCategory(e.target.value); setPage(1); }}
-          style={{ background: '#fff', border: '1px solid #D6D3CD', borderRadius: 7, padding: '7px 12px', color: '#1A1A1A', fontSize: 13 }}>
-          {categories.map(c => <option key={c} value={c}>{c === 'all' ? 'All Categories' : c}</option>)}
-        </select>
-        <select value={status} onChange={e => { setStatus(e.target.value); setPage(1); }}
-          style={{ background: '#fff', border: '1px solid #D6D3CD', borderRadius: 7, padding: '7px 12px', color: '#1A1A1A', fontSize: 13 }}>
-          {statuses.map(s => <option key={s} value={s}>{s === 'all' ? 'All Statuses' : s.charAt(0).toUpperCase() + s.slice(1)}</option>)}
-        </select>
-        <div style={{ display: 'flex', gap: 2, border: '1px solid #D6D3CD', borderRadius: 7, overflow: 'hidden' }}>
-          <button onClick={() => setView('grid')} style={{ padding: '7px 10px', border: 'none', background: view === 'grid' ? '#FDF1EF' : '#fff', color: view === 'grid' ? '#C0392B' : '#888', cursor: 'pointer' }}><Grid size={15} /></button>
-          <button onClick={() => setView('list')} style={{ padding: '7px 10px', border: 'none', background: view === 'list' ? '#FDF1EF' : '#fff', color: view === 'list' ? '#C0392B' : '#888', cursor: 'pointer' }}><List size={15} /></button>
-        </div>
-        <span style={{ fontSize: 12, color: '#888', marginLeft: 'auto' }}>{filtered.length} vehicles</span>
-      </div>
+      <Toolbar end={<Count value={filtered.length} one="vehicle" />}>
+        <Segmented label="View" value={view} onChange={setView} options={[{ value: 'grid', label: 'Grid', icon: LayoutGrid }, { value: 'list', label: 'List', icon: Rows3 }]} />
+        <SearchInput value={search} onChange={filter(setSearch)} placeholder="Make, model, color or VIN" className="w-60 max-md:w-full" />
+        <FilterSelect label="Category" icon={Shapes} value={category} onChange={filter(setCategory)} options={categories.map(c => ({ value: c, label: c === 'all' ? 'All' : c }))} />
+        <FilterSelect label="Status" icon={CircleDot} value={status} onChange={filter(setStatus)} options={[{ value: 'all', label: 'All' }, ...statuses.map(s => ({ value: s, label: vehicleStatus[s].label }))]} />
+        <FilterSelect label="Time on lot" icon={Hourglass} value={aging} onChange={filter(setAging)} options={[{ value: 'all', label: 'Any' }, { value: 'aging', label: `Over ${AGING_DAYS} days` }]} />
+      </Toolbar>
 
-      {/* Grid View */}
-      {view === 'grid' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 14 }}>
+      {filtered.length === 0 && <EmptyState icon={SearchX} title="No vehicles match" hint="Try another search or remove a filter." action={<Button onClick={clear}>Clear filters</Button>} />}
+
+      {view === 'grid' && filtered.length > 0 && (
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-4">
           {paged.map(v => (
-            <Card key={v.id} hover onClick={() => setSelected(v)}>
-              <div style={{ height: 130, background: 'linear-gradient(135deg, #F7F6F4, #EEECEA)', borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 12, position: 'relative' }}>
-                <Car size={44} style={{ color: '#D6D3CD' }} />
-                <div style={{ position: 'absolute', top: 8, right: 8 }}>{statusBadge(v.status)}</div>
-                <div style={{ position: 'absolute', bottom: 8, left: 8, fontSize: 10, color: '#888', background: 'rgba(255,255,255,0.8)', borderRadius: 5, padding: '2px 7px' }}>
-                  {v.daysOnLot}d on lot
-                </div>
+            <Card key={v.id} interactive flush className="overflow-hidden">
+              <div className="flex h-28 items-center justify-center bg-panel">
+                <CarFront className="size-10 text-line-strong" strokeWidth={1.3} />
+                <span className="absolute top-3 right-3"><StatusBadge status={vehicleStatus[v.status]} /></span>
               </div>
-              <div style={{ fontSize: 14, fontWeight: 600, color: '#1A1A1A', marginBottom: 2 }}>{v.year} {v.make} {v.model}</div>
-              <div style={{ fontSize: 12, color: '#888', marginBottom: 10 }}>{v.trim} · {v.color}</div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                <div style={{ fontSize: 18, fontWeight: 700, color: '#C0392B' }}>${v.price.toLocaleString()}</div>
-                <div style={{ textAlign: 'right', fontSize: 11, color: '#AAAAAA' }}>
-                  <div>{v.mileage.toLocaleString()} mi</div>
-                  <div>{v.fuelType}</div>
+              <div className="p-4">
+                <CardButton onClick={() => setSelected(v)} className="block font-medium">{v.year} {v.make} {v.model}</CardButton>
+                <div className="text-xs text-ink-3">{v.trim} · {v.color}</div>
+                <div className="mt-3 flex items-baseline justify-between gap-2">
+                  <span className="text-lg font-semibold">{money(v.price)}</span>
+                  <span className="text-xs"><DaysOnLot vehicle={v} /></span>
                 </div>
-              </div>
-              <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 10, background: '#EBF4FB', color: '#1D6FA4', padding: '2px 8px', borderRadius: 12, border: '1px solid #BDD7F0' }}>{v.category}</span>
-                <span style={{ fontSize: 10, background: '#F0EFED', color: '#555', padding: '2px 8px', borderRadius: 12, border: '1px solid #E0DDD8' }}>{v.transmission}</span>
+                <div className="mt-3 flex items-center gap-1.5 border-t border-line pt-3 text-xs text-ink-3">
+                  {v.category} · {v.fuelType} · {v.mileage.toLocaleString('en-US')} mi
+                </div>
               </div>
             </Card>
           ))}
         </div>
       )}
 
-      {/* List View */}
-      {view === 'list' && (
-        <Card noPad>
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-              <thead>
-                <tr style={{ borderBottom: '1px solid #E8E6E2', background: '#FAFAF9' }}>
-                  {['Vehicle','VIN','Color','Category','Fuel','Mileage','Price','Status','Days on Lot'].map(h => (
-                    <th key={h} style={{ padding: '10px 14px', textAlign: 'left', fontSize: 11, fontWeight: 600, color: '#888', textTransform: 'uppercase', letterSpacing: '0.04em', whiteSpace: 'nowrap' }}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {paged.map(v => (
-                  <tr key={v.id} onClick={() => setSelected(v)} style={{ borderBottom: '1px solid #F5F4F2', cursor: 'pointer' }}
-                    onMouseEnter={e => (e.currentTarget as HTMLTableRowElement).style.background = '#FAFAF9'}
-                    onMouseLeave={e => (e.currentTarget as HTMLTableRowElement).style.background = 'transparent'}
-                  >
-                    <td style={{ padding: '10px 14px', fontWeight: 600, color: '#1A1A1A', whiteSpace: 'nowrap' }}>{v.year} {v.make} {v.model} {v.trim}</td>
-                    <td style={{ padding: '10px 14px', color: '#888', fontSize: 11, fontFamily: 'monospace' }}>{v.vin}</td>
-                    <td style={{ padding: '10px 14px', color: '#555' }}>{v.color}</td>
-                    <td style={{ padding: '10px 14px' }}><span style={{ fontSize: 11, background: '#EBF4FB', color: '#1D6FA4', padding: '2px 8px', borderRadius: 12 }}>{v.category}</span></td>
-                    <td style={{ padding: '10px 14px', color: '#555' }}>{v.fuelType}</td>
-                    <td style={{ padding: '10px 14px', color: '#555' }}>{v.mileage.toLocaleString()}</td>
-                    <td style={{ padding: '10px 14px', fontWeight: 700, color: '#C0392B' }}>${v.price.toLocaleString()}</td>
-                    <td style={{ padding: '10px 14px' }}>{statusBadge(v.status)}</td>
-                    <td style={{ padding: '10px 14px', color: v.daysOnLot > 60 ? '#C0392B' : '#888', fontWeight: v.daysOnLot > 60 ? 600 : 400 }}>{v.daysOnLot}d</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
+      {view === 'list' && filtered.length > 0 && (
+        <DataTable columns={columns} rows={paged} rowKey={v => v.id} onRowClick={setSelected} mobileRow={v => (
+          <span className="flex items-center gap-3">
+            <Tile icon={CarFront} />
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium">{v.year} {v.make} {v.model}</span>
+              <span className="block text-xs text-ink-3">{money(v.price)} · <DaysOnLot vehicle={v} /></span>
+            </span>
+            <StatusBadge status={vehicleStatus[v.status]} />
+          </span>
+        )} />
       )}
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'center', alignItems: 'center' }}>
-          <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}
-            style={{ padding: '6px 14px', borderRadius: 7, background: '#fff', border: '1px solid #D6D3CD', color: '#555', cursor: 'pointer', fontSize: 13, opacity: page === 1 ? 0.4 : 1 }}>← Prev</button>
-          <span style={{ fontSize: 13, color: '#888' }}>Page {page} of {totalPages}</span>
-          <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages}
-            style={{ padding: '6px 14px', borderRadius: 7, background: '#fff', border: '1px solid #D6D3CD', color: '#555', cursor: 'pointer', fontSize: 13, opacity: page === totalPages ? 0.4 : 1 }}>Next →</button>
-        </div>
-      )}
+      <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} onChange={setPage} />
 
-      {/* shortcut: the close button is the only control; update focus handling if controls are added. */}
-      {selected && createPortal(
-        <dialog ref={element => { if (element && !element.open) element.showModal(); }} aria-label="Details" onClose={() => setSelected(null)}
-          onClick={e => { if (e.target === e.currentTarget) setSelected(null); }}
-          onKeyDown={e => { if (e.key === 'Tab') { e.preventDefault(); e.currentTarget.querySelector('button')?.focus(); } }}
-          style={{ position: 'fixed', inset: 0, margin: 0, border: 0, width: '100%', height: '100%', maxWidth: 'none', maxHeight: 'none', background: 'rgba(0,0,0,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-          <div tabIndex={-1} ref={element => element?.focus()} onClick={e => e.stopPropagation()} style={{ background: '#fff', border: '1px solid #E8E6E2', borderRadius: 12, padding: 28, width: 500, maxWidth: '100%', maxHeight: 'calc(100dvh - 40px)', overflow: 'auto', animation: 'bounce-in 0.3s ease', boxShadow: '0 20px 60px rgba(0,0,0,0.15)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16 }}>
-              <div>
-                <div style={{ fontSize: 19, fontWeight: 700, color: '#1A1A1A' }}>{selected.year} {selected.make} {selected.model}</div>
-                <div style={{ fontSize: 12, color: '#888' }}>{selected.trim} · {selected.color}</div>
-              </div>
-              {statusBadge(selected.status)}
+      <AnimatePresence>
+        {selected && (
+          <Drawer key={selected.id} title={`${selected.year} ${selected.make} ${selected.model}`} subtitle={`${selected.trim} · ${selected.color}`}
+            media={<Tile icon={CarFront} size="lg" />} onClose={() => setSelected(null)}>
+            <FigureRow items={[
+              { label: 'Price', value: money(selected.price) },
+              { label: 'MSRP', value: money(selected.msrp) },
+              { label: 'On the lot', value: `${selected.daysOnLot} days` },
+            ]} />
+            {isAging(selected) && (
+              <Notice tone="bad" icon={Hourglass} title="Needs a price review">It has been available for more than {AGING_DAYS} days.</Notice>
+            )}
+            <div>
+              <SectionLabel>Details</SectionLabel>
+              <DetailList items={[
+                { label: 'Status', value: <StatusBadge status={vehicleStatus[selected.status]} /> },
+                { label: 'Category', value: selected.category },
+                { label: 'Mileage', value: `${selected.mileage.toLocaleString('en-US')} mi` },
+                { label: 'Fuel', value: selected.fuelType },
+                { label: 'Transmission', value: selected.transmission },
+                { label: 'VIN', value: <span className="font-mono text-xs">{selected.vin}</span> },
+              ]} />
             </div>
-            <div style={{ height: 140, background: 'linear-gradient(135deg,#F7F6F4,#EEECEA)', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
-              <Car size={56} style={{ color: '#D6D3CD' }} />
+            <div>
+              <SectionLabel>Features</SectionLabel>
+              <div className="flex flex-wrap gap-1.5">{selected.features.map(f => <Tag key={f}>{f}</Tag>)}</div>
             </div>
-            <div className="responsive-charts" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
-              {[['Price', `$${selected.price.toLocaleString()}`], ['MSRP', `$${selected.msrp.toLocaleString()}`], ['Mileage', `${selected.mileage.toLocaleString()} mi`], ['Fuel', selected.fuelType], ['Transmission', selected.transmission], ['Category', selected.category], ['Days on Lot', `${selected.daysOnLot} days`], ['VIN', selected.vin]].map(([l, v]) => (
-                <div key={String(l)} style={{ background: '#FAFAF9', border: '1px solid #F0EFED', borderRadius: 7, padding: '8px 12px' }}>
-                  <div style={{ fontSize: 10, color: '#888', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 2 }}>{l}</div>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: '#1A1A1A', fontFamily: l === 'VIN' ? 'monospace' : 'inherit' }}>{v}</div>
-                </div>
-              ))}
-            </div>
-            <div style={{ marginBottom: 16 }}>
-              <div style={{ fontSize: 11, color: '#888', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 8 }}>Features</div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                {selected.features.map(f => (
-                  <span key={f} style={{ fontSize: 11, background: '#EBF4FB', color: '#1D6FA4', padding: '3px 10px', borderRadius: 20, border: '1px solid #BDD7F0' }}>{f}</span>
-                ))}
-              </div>
-            </div>
-            <button onClick={() => setSelected(null)} style={{ width: '100%', background: '#fff', border: '1px solid #D6D3CD', color: '#555', borderRadius: 8, padding: '9px', fontWeight: 500, cursor: 'pointer', fontSize: 13 }}>Close</button>
-          </div>
-        </dialog>, document.body
-      )}
-    </div>
+          </Drawer>
+        )}
+      </AnimatePresence>
+    </Page>
   );
-};
+}

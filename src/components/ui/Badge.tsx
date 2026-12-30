@@ -1,35 +1,27 @@
-import React from 'react';
+import type { ReactNode } from 'react';
+import type { LucideIcon } from 'lucide-react';
+import { cn } from '../../lib/cn';
+import type { StatusMeta } from '../../lib/status';
+import { toneFill, toneSoft } from '../../lib/tone';
+import type { Tone } from '../../lib/tone';
 
-type BadgeVariant = 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'brand' | 'purple';
+interface BadgeProps { tone?: Tone; dot?: boolean; icon?: LucideIcon; children: ReactNode; className?: string }
 
-const styles: Record<BadgeVariant, React.CSSProperties> = {
-  success: { background: '#EBF5EE', color: '#2D8653', border: '1px solid #BDE3CB' },
-  warning: { background: '#FEF3C7', color: '#B45309', border: '1px solid #FCD34D' },
-  danger:  { background: '#FDF1EF', color: '#C0392B', border: '1px solid #F5C6BE' },
-  info:    { background: '#EBF4FB', color: '#1D6FA4', border: '1px solid #BDD7F0' },
-  neutral: { background: '#F0EFED', color: '#555555', border: '1px solid #E0DDD8' },
-  brand:   { background: '#FDF1EF', color: '#C0392B', border: '1px solid #F5C6BE' },
-  purple:  { background: '#F3EEF8', color: '#6B4FA0', border: '1px solid #D8C9EE' },
-};
-
-interface BadgeProps {
-  variant?: BadgeVariant;
-  children: React.ReactNode;
-  size?: 'sm' | 'md';
+export function Badge({ tone = 'neutral', dot, icon: Icon, children, className }: BadgeProps) {
+  return (
+    <span className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-2xs font-medium whitespace-nowrap', toneSoft[tone], className)}>
+      {dot && <span className={cn('size-1.5 rounded-full', tone === 'neutral' ? 'bg-ink-3' : toneFill[tone])} />}
+      {Icon && <Icon className="size-3" />}
+      {children}
+    </span>
+  );
 }
 
-export const Badge: React.FC<BadgeProps> = ({ variant = 'neutral', children, size = 'sm' }) => (
-  <span style={{
-    ...styles[variant],
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px',
-    padding: size === 'sm' ? '2px 8px' : '4px 12px',
-    borderRadius: '20px',
-    fontSize: size === 'sm' ? '11px' : '12px',
-    fontWeight: 600,
-    whiteSpace: 'nowrap',
-  }}>
-    {children}
-  </span>
-);
+/** Badge for an entry of lib/status.ts; `note` adds a detail such as "12d". */
+export function StatusBadge({ status, note }: { status: StatusMeta; note?: string }) {
+  return <Badge tone={status.tone} dot>{note ? `${status.label} · ${note}` : status.label}</Badge>;
+}
+
+export function Tag({ children }: { children: ReactNode }) {
+  return <span className="inline-flex items-center rounded-md bg-panel px-2 py-0.5 text-2xs text-ink-2 ring-1 ring-line ring-inset">{children}</span>;
+}

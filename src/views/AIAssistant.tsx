@@ -1,234 +1,134 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Bot, Send, Sparkles, TrendingUp, Car, Users, Target, Zap, RotateCcw } from 'lucide-react';
-import { Card } from '../components/ui/Card';
-import { salespeople, vehicles, leads, appointments, kpiData } from '../data/mockData';
+import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { motion } from 'motion/react';
+import { ArrowUp, CarFront, Hourglass, MessageSquareText, RotateCcw, Sparkles, Target, TrendingUp, Trophy } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { currentUser } from '../components/navigation';
+import { Avatar } from '../components/ui/Avatar';
+import { Button } from '../components/ui/Button';
+import { Card, CardHeader } from '../components/ui/Card';
+import { DetailList } from '../components/ui/Details';
+import { Page } from '../components/ui/Page';
+import { answer, greeting } from '../data/assistant';
+import { appointments, kpiData, leads, salespeople, vehicles } from '../data/mockData';
+import { cn } from '../lib/cn';
+import { compactMoney } from '../lib/format';
 
-interface ChatMessage { id: string; role: 'user' | 'assistant'; content: string; timestamp: Date }
+interface ChatMessage { id: string; role: 'user' | 'assistant'; content: string; time: Date }
 
-const suggestions = [
-  { icon: <TrendingUp size={13} />, text: 'Which vehicles have been on lot the longest?' },
-  { icon: <Users size={13} />,      text: 'Who are my top-performing salespeople this month?' },
-  { icon: <Target size={13} />,     text: 'Summarize my hottest leads right now' },
-  { icon: <Car size={13} />,        text: 'What inventory is most likely to sell this week?' },
-  { icon: <Sparkles size={13} />,   text: "Draft a follow-up SMS for a lead who hasn't responded" },
-  { icon: <Zap size={13} />,        text: "What's my conversion rate this month?" },
+const suggestions: { icon: LucideIcon; text: string }[] = [
+  { icon: Target, text: 'Summarize my hottest leads right now' },
+  { icon: Trophy, text: 'Who are my top-performing salespeople this month?' },
+  { icon: Hourglass, text: 'Which vehicles have been on lot the longest?' },
+  { icon: CarFront, text: 'What inventory is most likely to sell this week?' },
+  { icon: TrendingUp, text: "What's my conversion rate this month?" },
+  { icon: MessageSquareText, text: "Draft a follow-up SMS for a lead who hasn't responded" },
 ];
 
-const money = (n: number) => `$${n.toLocaleString()}`;
-const k = (n: number) => `$${Math.round(n / 1000)}K`;
-
-// Canned replies, built from the same mock data the dashboards show, so the numbers match.
-
-function longestOnLot(): string {
-  const top = vehicles.filter(v => v.status === 'available').sort((a, b) => b.daysOnLot - a.daysOnLot).slice(0, 3);
-  return `Available vehicles with the most days on lot:\n\n${top.map((v, i) => `**${i + 1}. ${v.year} ${v.make} ${v.model} ${v.trim}** — ${v.daysOnLot} days (price ${money(v.price)})`).join('\n')}\n\n💡 **Recommendation:** Consider a 3–5% price reduction or a targeted Meta campaign for these units.`;
-}
-
-function topPerformers(): string {
-  const top = [...salespeople].sort((a, b) => a.rank - b.rank).slice(0, 5);
-  const avg = kpiData.vehiclesSoldMTD / salespeople.length;
-  const lead = top[0];
-  const pct = Math.round(((lead.salesMTD - avg) / avg) * 100);
-  return `Your **top 5 salespeople** this month:\n\n${top.map((s, i) => `${i + 1}. **${s.name}** — ${s.salesMTD} units · ${k(s.salesMTD * s.avgDealValue)} · ${s.conversionRate}% conversion`).join('\n')}\n\n${lead.name.split(' ')[0]} is **${pct}% above** the team average of ${avg.toFixed(1)} units.`;
-}
-
-function hottestLeads(): string {
-  const open = leads.filter(l => l.status !== 'won' && l.status !== 'lost').sort((a, b) => b.score - a.score).slice(0, 3);
-  return `🔥 **Top 3 open leads** by score:\n\n${open.map((l, i) => `**${i + 1}. ${l.customerName}** — score ${l.score}/100\n- Interest: ${l.vehicleInterest} · Budget: ${k(l.budget)} · Owner: ${l.assignedTo}`).join('\n\n')}\n\n**Tip:** Leads that go 24 hours without contact lose a large share of their close probability.`;
-}
-
-function demandVsSupply(): string {
-  const rows = new Map<string, { leads: number; available: number }>();
-  for (const l of leads) {
-    const model = l.vehicleInterest.split(' ').slice(1).join(' ');
-    const r = rows.get(model) ?? { leads: 0, available: 0 };
-    r.leads++;
-    rows.set(model, r);
-  }
-  for (const v of vehicles) {
-    const r = rows.get(`${v.make} ${v.model}`);
-    if (r && v.status === 'available') r.available++;
-  }
-  const top = [...rows.entries()].sort((a, b) => b[1].leads / Math.max(1, b[1].available) - a[1].leads / Math.max(1, a[1].available)).slice(0, 3);
-  return `📊 **Most leads per available unit:**\n\n${top.map(([m, r]) => `• ${m} — ${r.leads} leads, ${r.available} units available`).join('\n')}\n\nNEO CONNECT can auto-assign these leads to your top salespeople.`;
-}
-
-function draftSms(): string {
-  return `Here's a follow-up SMS draft:\n\n---\nHi [Name] 👋\n\nJust checking in — the **[Vehicle]** you asked about is still available. We have special financing this week.\n\nWould tomorrow at 2 PM work for a quick test drive? Reply YES and I'll have it ready 🚗\n\n— [Salesperson], MEI Group\n---`;
-}
-
-function conversion(): string {
-  const won = leads.filter(l => l.status === 'won').length;
-  const lost = leads.filter(l => l.status === 'lost').length;
-  return `📈 **Conversion this month**\n\n• Team average conversion rate: **${kpiData.conversionRate}%**\n• Leads won: ${won} · lost: ${lost} · still open: ${leads.length - won - lost}\n• Units sold MTD: ${kpiData.vehiclesSoldMTD} · revenue MTD: ${k(kpiData.totalRevenueMTD)}\n\nFaster first contact (NEO CONNECT routing and Amazon Connect follow-up) is the biggest lever for this number.`;
-}
-
-function getAIResponse(input: string): string {
-  const l = input.toLowerCase();
-  if (l.includes('longest') || l.includes('lot') || l.includes('slow')) return longestOnLot();
-  if (l.includes('top') || l.includes('perform') || l.includes('best')) return topPerformers();
-  if (l.includes('hot') || l.includes('lead') || l.includes('summar')) return hottestLeads();
-  if (l.includes('sell') || l.includes('demand') || l.includes('inventory')) return demandVsSupply();
-  if (l.includes('draft') || l.includes('sms') || l.includes('follow')) return draftSms();
-  if (l.includes('conversion') || l.includes('rate') || l.includes('trend')) return conversion();
-  // The user's own text is NOT echoed back, and replies are rendered as React text (never as HTML).
-  return `I've reviewed your ${vehicles.length}-vehicle inventory, ${leads.length} active leads, and ${salespeople.length} salespeople.\n\nHere's what I recommend:\n\n1. **Immediate action:** Review the top 10 leads by score and assign them to your top 3 available salespeople.\n2. **This week:** Focus on vehicles with 60+ days on lot — a small price adjustment usually brings more inquiries.\n3. **Automation:** Set up NEO CONNECT follow-ups for leads inactive 24 hours or more.\n\nTry one of the quick questions on the right for specific numbers.`;
-}
-
-const greeting = `👋 Hello! I'm your **TripAI Sales Assistant**.\n\nI have full context of your dealership:\n- 📦 **${vehicles.length} vehicles** in inventory\n- 🎯 **${leads.length} active leads**\n- 👥 **${salespeople.length} salespeople**\n- 📅 **${appointments.length} appointments**\n\nAsk me anything!`;
-
 /** Renders **bold** segments as <strong> using React nodes, so no text is ever treated as HTML. */
-function renderInline(line: string): React.ReactNode[] {
-  return line.split(/\*\*(.*?)\*\*/g).map((part, i) => (i % 2 === 1 ? <strong key={i}>{part}</strong> : part));
+function renderInline(line: string): ReactNode[] {
+  return line.split(/\*\*(.*?)\*\*/g).map((part, i) => (i % 2 === 1 ? <strong key={i} className="font-semibold text-ink">{part}</strong> : part));
 }
 
-function renderContent(content: string) {
-  return content.split('\n').map((line, i) => {
-    if (!line) return <div key={i} style={{ height: 6 }} />;
-    const isList = line.startsWith('•') || /^\d+\./.test(line);
-    return (
-      <div key={i} style={{ fontSize: 13, lineHeight: 1.6, marginBottom: 1, color: isList ? '#555' : '#1A1A1A', paddingLeft: isList ? 12 : 0 }}>
-        {renderInline(line)}
-      </div>
-    );
-  });
+function Reply({ content }: { content: string }) {
+  return content.split('\n').map((line, i) => line
+    ? <p key={i} className={cn(/^(•|\d+\.)/.test(line) && 'pl-3')}>{renderInline(line)}</p>
+    : <div key={i} className="h-2" />);
+}
+
+function AssistantMark() {
+  return <span aria-hidden className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent-ink"><Sparkles className="size-4" /></span>;
 }
 
 let nextId = 1;
+const message = (role: ChatMessage['role'], content: string): ChatMessage => ({ id: `m${nextId++}`, role, content, time: new Date() });
 
-export const AIAssistant: React.FC = () => {
-  const [msgs, setMsgs] = useState<ChatMessage[]>(() => [{ id: 'greeting', role: 'assistant', timestamp: new Date(), content: greeting }]);
+export function AIAssistant() {
+  const [messages, setMessages] = useState<ChatMessage[]>(() => [message('assistant', greeting)]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const bottomRef = useRef<HTMLDivElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const listRef = useRef<HTMLDivElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [msgs]);
+  useEffect(() => { listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' }); }, [messages, loading]);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const send = (text?: string) => {
-    const q = (text ?? input).trim();
-    if (!q || loading) return;
+  const send = (text: string) => {
+    const question = text.trim();
+    if (!question || loading) return;
     setInput('');
-    setMsgs(p => [...p, { id: `m${nextId++}`, role: 'user', content: q, timestamp: new Date() }]);
+    setMessages(m => [...m, message('user', question)]);
     setLoading(true);
     timer.current = setTimeout(() => {
-      setMsgs(p => [...p, { id: `m${nextId++}`, role: 'assistant', content: getAIResponse(q), timestamp: new Date() }]);
+      setMessages(m => [...m, message('assistant', answer(question))]);
       setLoading(false);
-    }, 1200);
+    }, 1100);
   };
 
+  const clear = () => { clearTimeout(timer.current); setLoading(false); setMessages(m => m.slice(0, 1)); };
+
   return (
-    <div className="responsive-split" style={{ display: 'flex', gap: 16, height: 'calc(100vh - 160px)', minHeight: 500 }}>
-      {/* Chat */}
-      <div className="split-main" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
-        <Card>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div style={{ width: 44, height: 44, borderRadius: '50%', background: '#FDF1EF', border: '2px solid #F5C6BE', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Bot size={22} color="#C0392B" />
-            </div>
-            <div>
-              <div style={{ fontSize: 15, fontWeight: 700, color: '#1A1A1A' }}>TripAI Sales Assistant</div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#888' }}>
-                <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#2D8653' }} />
-                Online · Demo answers from your dashboard data
-              </div>
-            </div>
-            <button onClick={() => setMsgs(m => m.slice(0, 1))} style={{ marginLeft: 'auto', background: '#fff', border: '1px solid #D6D3CD', borderRadius: 7, padding: '0 12px', minHeight: 40, color: '#888', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, fontSize: 12 }}>
-              <RotateCcw size={11} /> Clear
-            </button>
-          </div>
-        </Card>
-
-        <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 14, paddingRight: 2 }} aria-live="polite">
-          {msgs.map(msg => (
-            <div key={msg.id} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', flexDirection: msg.role === 'user' ? 'row-reverse' : 'row' }}>
-              <div style={{ width: 32, height: 32, borderRadius: '50%', flexShrink: 0, background: msg.role === 'user' ? '#6B4FA0' : '#FDF1EF', border: msg.role === 'user' ? 'none' : '1px solid #F5C6BE', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, color: msg.role === 'user' ? '#fff' : '#C0392B' }}>
-                {msg.role === 'user' ? 'JG' : <Bot size={16} />}
-              </div>
-              <div style={{
-                maxWidth: '75%',
-                background: msg.role === 'user' ? '#F3EEF8' : '#fff',
-                border: `1px solid ${msg.role === 'user' ? '#D8C9EE' : '#E8E6E2'}`,
-                borderRadius: msg.role === 'user' ? '12px 3px 12px 12px' : '3px 12px 12px 12px',
-                padding: '12px 14px',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.06)',
-              }}>
-                {msg.role === 'user'
-                  ? <div style={{ fontSize: 13, lineHeight: 1.6, color: '#1A1A1A', whiteSpace: 'pre-wrap' }}>{msg.content}</div>
-                  : renderContent(msg.content)}
-                <div style={{ fontSize: 10, color: '#BBBBBB', marginTop: 6, textAlign: msg.role === 'user' ? 'right' : 'left' }}>
-                  {msg.timestamp.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+    <Page title="Assistant" description="Ask about your leads, stock and team. Demo answers come from the dashboard data." fill
+      actions={<Button icon={RotateCcw} disabled={messages.length === 1} onClick={clear}>New chat</Button>}>
+      <div className="grid gap-4 md:h-[calc(100dvh-180px)] md:min-h-120 lg:grid-cols-[1fr_300px]">
+        <Card flush className="flex min-h-0 flex-col max-md:h-[calc(100dvh-310px)] max-md:min-h-96">
+          <div ref={listRef} aria-live="polite" className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5 max-md:p-4">
+            {messages.map(m => (
+              <motion.div key={m.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                className={cn('flex items-start gap-3', m.role === 'user' && 'flex-row-reverse')}>
+                {m.role === 'user' ? <Avatar name={currentUser.name} /> : <AssistantMark />}
+                <div className={cn('max-w-[min(75%,60ch)] max-md:max-w-[85%]', m.role === 'user' ? 'rounded-2xl rounded-tr-md bg-ink px-4 py-2.5 whitespace-pre-wrap text-white' : 'pt-1 text-base text-ink-2')}>
+                  {m.role === 'user' ? m.content : <Reply content={m.content} />}
+                  <div className={cn('mt-1 text-2xs', m.role === 'user' ? 'text-right text-white/65' : 'text-ink-3')}>{m.time.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</div>
                 </div>
-              </div>
-            </div>
-          ))}
-          {loading && (
-            <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-              <div style={{ width: 32, height: 32, borderRadius: '50%', background: '#FDF1EF', border: '1px solid #F5C6BE', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Bot size={16} color="#C0392B" />
-              </div>
-              <div style={{ background: '#fff', border: '1px solid #E8E6E2', borderRadius: '3px 12px 12px 12px', padding: '12px 16px', display: 'flex', gap: 4, alignItems: 'center', boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}>
-                {[0, 1, 2].map(i => (
-                  <div key={i} style={{ width: 7, height: 7, borderRadius: '50%', background: '#C0392B', animation: `typing-dot 1.4s ${i * 0.2}s infinite` }} />
-                ))}
-              </div>
-            </div>
-          )}
-          <div ref={bottomRef} />
-        </div>
-
-        <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end' }}>
-          <textarea value={input} onChange={e => setInput(e.target.value)} maxLength={500}
-            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
-            placeholder="Ask me about inventory, leads, performance…"
-            aria-label="Message the sales assistant"
-            rows={2}
-            style={{ flex: 1, background: '#fff', border: '1px solid #D6D3CD', borderRadius: 10, padding: '10px 14px', color: '#1A1A1A', fontSize: 13, resize: 'none' }}
-          />
-          <button onClick={() => send()} disabled={!input.trim() || loading}
-            style={{ background: '#C0392B', border: 'none', borderRadius: 10, padding: '0 18px', minHeight: 48, color: '#fff', fontWeight: 600, cursor: input.trim() ? 'pointer' : 'not-allowed', opacity: input.trim() ? 1 : 0.5, display: 'flex', alignItems: 'center', gap: 5, fontSize: 13, flexShrink: 0 }}>
-            <Send size={14} /> Send
-          </button>
-        </div>
-      </div>
-
-      {/* Suggestions + context */}
-      <div className="split-side" style={{ width: 240, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <Card>
-          <div style={{ fontSize: 13, fontWeight: 700, color: '#1A1A1A', marginBottom: 12 }}>💡 Quick Questions</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-            {suggestions.map(s => (
-              <button key={s.text} onClick={() => send(s.text)} disabled={loading}
-                style={{ background: '#FAFAF9', border: '1px solid #E8E6E2', borderRadius: 8, padding: '9px 11px', minHeight: 44, color: '#555', fontSize: 12, textAlign: 'left', cursor: 'pointer', display: 'flex', gap: 7, alignItems: 'flex-start', transition: 'all 0.12s' }}
-                onMouseEnter={e => { e.currentTarget.style.background = '#FDF1EF'; e.currentTarget.style.borderColor = '#F5C6BE'; e.currentTarget.style.color = '#C0392B'; }}
-                onMouseLeave={e => { e.currentTarget.style.background = '#FAFAF9'; e.currentTarget.style.borderColor = '#E8E6E2'; e.currentTarget.style.color = '#555'; }}
-              >
-                <span style={{ color: '#C0392B', flexShrink: 0, marginTop: 1 }}>{s.icon}</span>
-                <span style={{ lineHeight: 1.4 }}>{s.text}</span>
-              </button>
+              </motion.div>
             ))}
+            {loading && (
+              <div className="flex items-center gap-3" role="status" aria-label="The assistant is writing">
+                <AssistantMark />
+                <span className="flex gap-1">{[0, 1, 2].map(i => <span key={i} className="size-1.5 animate-typing rounded-full bg-accent" style={{ animationDelay: `${i * 150}ms` }} />)}</span>
+              </div>
+            )}
           </div>
+
+          <div className="slide-x flex gap-2 px-4 pb-2 lg:hidden">
+            {suggestions.map(s => <button key={s.text} type="button" disabled={loading} onClick={() => send(s.text)} className="h-10 shrink-0 rounded-full bg-accent-soft px-3 text-xs text-accent-ink disabled:opacity-50">{s.text}</button>)}
+          </div>
+          <form onSubmit={e => { e.preventDefault(); send(input); }} className="m-3 mt-1 flex items-end gap-2 rounded-xl p-1.5 ring-1 ring-line-strong transition-shadow ring-inset focus-within:ring-2 focus-within:ring-accent">
+            <textarea value={input} onChange={e => setInput(e.target.value)} maxLength={500} rows={1} aria-label="Message the assistant" placeholder="Ask about leads, inventory or performance…"
+              onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(input); } }}
+              className="field-sizing-content max-h-32 min-h-9 flex-1 resize-none bg-transparent px-2.5 py-2 text-sm outline-none placeholder:text-ink-3" />
+            <button type="submit" aria-label="Send" disabled={!input.trim() || loading} className="flex size-9 shrink-0 max-md:size-11 items-center justify-center rounded-control bg-ink text-white transition-[opacity,transform] active:scale-95 disabled:opacity-30">
+              <ArrowUp className="size-4" />
+            </button>
+          </form>
         </Card>
 
-        <Card>
-          <div style={{ fontSize: 13, fontWeight: 700, color: '#1A1A1A', marginBottom: 12 }}>📊 Context</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {[
-              { l: 'Inventory', v: `${vehicles.length} vehicles`, c: '#1D6FA4' },
-              { l: 'Active Leads', v: String(leads.length), c: '#C0392B' },
-              { l: 'Salespeople', v: String(salespeople.length), c: '#2D8653' },
-              { l: 'Appointments', v: String(appointments.length), c: '#B45309' },
-              { l: 'Revenue MTD', v: `$${(kpiData.totalRevenueMTD / 1e6).toFixed(1)}M`, c: '#6B4FA0' },
-            ].map(item => (
-              <div key={item.l} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12 }}>
-                <span style={{ color: '#888' }}>{item.l}</span>
-                <span style={{ fontWeight: 700, color: item.c }}>{item.v}</span>
-              </div>
-            ))}
-          </div>
-        </Card>
+        <div className="space-y-4 overflow-y-auto max-lg:hidden">
+          <Card className="p-4!">
+            <CardHeader title="Try asking" />
+            <ul className="-mx-2">
+              {suggestions.map(s => (
+                <li key={s.text}>
+                  <button type="button" disabled={loading} onClick={() => send(s.text)} className="flex w-full items-start gap-2.5 rounded-control p-2 text-left text-ink-2 transition-colors hover:bg-panel hover:text-ink disabled:opacity-50">
+                    <s.icon className="mt-0.5 size-4 shrink-0 text-ink-3" />{s.text}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Card>
+          <Card className="p-4!">
+            <CardHeader title="What it can see" />
+            <DetailList items={[
+              { label: 'Vehicles', value: vehicles.length },
+              { label: 'Leads', value: leads.length },
+              { label: 'Salespeople', value: salespeople.length },
+              { label: 'Appointments', value: appointments.length },
+              { label: 'Revenue this month', value: compactMoney(kpiData.totalRevenueMTD) },
+            ]} />
+          </Card>
+        </div>
       </div>
-    </div>
+    </Page>
   );
-};
+}

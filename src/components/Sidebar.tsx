@@ -1,166 +1,110 @@
-import React from 'react';
-import { navItems } from './navigation';
-import type { View } from './navigation';
+import { motion } from 'motion/react';
+import { ChevronsUpDown, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
+import { cn } from '../lib/cn';
+import { allIntegrations } from '../data/integrations';
+import { currentUser, navGroups } from './navigation';
+import type { NavItem, View } from './navigation';
+import { Logo } from './Logo';
+import { Avatar } from './ui/Avatar';
+import { IconButton } from './ui/Button';
+import { demoToast } from './ui/toast';
+
+const connected = allIntegrations.filter(i => i.status === 'connected').length;
 
 interface SidebarProps {
   activeView: View;
   onNavigate: (v: View) => void;
-  collapsed: boolean;
-  mobile?: boolean;
+  /** Icons only. */
+  collapsed?: boolean;
+  onToggle?: () => void;
+  /** Set when it is shown as the phone menu. */
+  onClose?: () => void;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ activeView, onNavigate, collapsed, mobile = false }) => {
+export function Sidebar({ activeView, onNavigate, collapsed = false, onToggle, onClose }: SidebarProps) {
+  const link = (item: NavItem) => {
+    const active = item.id === activeView;
+    const Icon = item.icon;
+    return (
+      <button
+        key={item.id}
+        type="button"
+        onClick={() => onNavigate(item.id)}
+        aria-current={active ? 'page' : undefined}
+        title={collapsed ? item.label : undefined}
+        aria-label={collapsed ? item.label : undefined}
+        className={cn(
+          'relative flex h-8.5 w-full items-center gap-2.5 rounded-control px-2.5 text-sm transition-colors focus-visible:-outline-offset-2 max-md:h-11',
+          collapsed && 'justify-center',
+          active ? 'font-medium text-ink' : 'text-ink-2 hover:bg-ink/4 hover:text-ink',
+        )}
+      >
+        {active && (
+          <motion.span layoutId={onClose ? 'nav-mobile' : 'nav'} transition={{ type: 'spring', stiffness: 500, damping: 42 }}
+            className="absolute inset-0 rounded-control bg-white shadow-card ring-1 ring-ink/6" />
+        )}
+        <Icon className="relative size-4 shrink-0" strokeWidth={active ? 2.1 : 1.8} />
+        {!collapsed && <span className="relative flex-1 truncate text-left">{item.label}</span>}
+        {!collapsed && !!item.count && (
+          <span className={cn('relative text-2xs tabular-nums', item.alert ? 'min-w-4.5 rounded-full bg-accent px-1.5 text-center font-medium text-white' : 'text-ink-3')}>{item.count}</span>
+        )}
+        {collapsed && item.alert && !!item.count && <span className="absolute top-1.5 right-2 size-1.5 rounded-full bg-accent" />}
+      </button>
+    );
+  };
+
   return (
-    <aside
-      className={mobile ? "mobile-sidebar" : "desktop-sidebar"}
-      style={{
-        width: collapsed ? 56 : 220,
-        minWidth: collapsed ? 56 : 220,
-        background: '#FFFFFF',
-        borderRight: '1px solid #E8E6E2',
-        display: 'flex',
-        flexDirection: 'column',
-        transition: 'width 0.25s ease, min-width 0.25s ease',
-        overflow: 'hidden',
-        zIndex: 10,
-      }}>
-      {/* Logo area */}
-      <div style={{
-        padding: collapsed ? '16px 12px' : '16px 20px',
-        borderBottom: '1px solid #E8E6E2',
-        display: 'flex',
-        alignItems: 'center',
-        gap: 10,
-        minHeight: 64,
-      }}>
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0,
-        }}>
-          <div style={{
-            width: 30, height: 30,
-            background: 'linear-gradient(135deg, #2563EB, #1D4ED8)',
-            borderRadius: '6px',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontWeight: 800, fontSize: 11, color: '#fff',
-            flexShrink: 0,
-          }}>M</div>
-          {!collapsed && (
-            <div>
-              <div style={{ fontSize: 9, fontWeight: 700, color: '#888', textTransform: 'uppercase', letterSpacing: '0.08em', lineHeight: 1 }}>MEI GROUP USA</div>
-            </div>
-          )}
-        </div>
+    <aside className={cn('flex h-full flex-col overflow-hidden bg-panel transition-[width] duration-300 ease-soft', onClose ? 'w-full' : collapsed ? 'w-16 border-r border-line' : 'w-60 border-r border-line')}>
+      <div className={cn('flex items-center gap-2.5 px-4 pt-3.5 pb-3', collapsed && 'flex-col px-0')}>
+        <Logo />
         {!collapsed && (
-          <div style={{
-            marginLeft: 4,
-            fontWeight: 800, fontSize: 17,
-            background: 'linear-gradient(90deg, #C0392B, #E8503A)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            letterSpacing: '-0.01em',
-          }}>
-            TripAI
+          <div className="min-w-0 flex-1 leading-tight">
+            <div className="text-base font-semibold tracking-[-0.02em]">TripAI</div>
+            <div className="text-2xs text-ink-3">{currentUser.company}</div>
           </div>
         )}
+        {onToggle && <IconButton icon={collapsed ? PanelLeftOpen : PanelLeftClose} label={collapsed ? 'Expand menu' : 'Collapse menu'} onClick={onToggle} />}
+        {onClose && <IconButton icon={X} label="Close menu" onClick={onClose} />}
       </div>
 
-      {!collapsed && (
-        <div style={{ padding: '12px 20px 4px', fontSize: 10, fontWeight: 700, color: '#AAAAAA', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-          SALES
-        </div>
-      )}
-
-      {/* Nav */}
-      <nav style={{ flex: 1, padding: '4px 8px', display: 'flex', flexDirection: 'column', gap: 1, overflowY: 'auto' }}>
-        {navItems.map(item => {
-          const active = activeView === item.id;
-          return (
-            <button
-              key={item.id}
-              onClick={() => onNavigate(item.id)}
-              title={collapsed ? item.label : undefined}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-                padding: collapsed ? '9px' : '8px 12px',
-                borderRadius: '7px',
-                background: active ? '#FDF1EF' : 'transparent',
-                border: 'none',
-                color: active ? '#C0392B' : '#555555',
-                fontWeight: active ? 600 : 400,
-                fontSize: 13,
-                cursor: 'pointer',
-                transition: 'all 0.12s ease',
-                textAlign: 'left',
-                whiteSpace: 'nowrap',
-                justifyContent: collapsed ? 'center' : 'flex-start',
-                borderLeft: active ? '3px solid #C0392B' : '3px solid transparent',
-                minHeight: 44,
-              }}
-              onMouseEnter={e => {
-                if (!active) {
-                  (e.currentTarget as HTMLButtonElement).style.background = '#F7F6F4';
-                  (e.currentTarget as HTMLButtonElement).style.color = '#1A1A1A';
-                }
-              }}
-              onMouseLeave={e => {
-                if (!active) {
-                  (e.currentTarget as HTMLButtonElement).style.background = 'transparent';
-                  (e.currentTarget as HTMLButtonElement).style.color = '#555555';
-                }
-              }}
-            >
-              <span style={{
-                flexShrink: 0,
-                color: active ? '#C0392B' : item.iconColor,
-                display: 'flex', alignItems: 'center',
-              }}>
-                {item.icon}
-              </span>
-              {!collapsed && <span style={{ flex: 1 }}>{item.label}</span>}
-              {!collapsed && item.badge && (
-                <span style={{
-                  background: active ? '#F5C6BE' : '#F0EFED',
-                  color: active ? '#C0392B' : '#888888',
-                  fontSize: 10,
-                  fontWeight: 700,
-                  padding: '1px 6px',
-                  borderRadius: '10px',
-                  minWidth: 20,
-                  textAlign: 'center',
-                }}>
-                  {item.badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
+      <nav aria-label="Main" className="no-scrollbar flex-1 space-y-4 overflow-y-auto px-3 py-2">
+        {navGroups.map((g, i) => (
+          <div key={g.label} className="space-y-0.5">
+            {collapsed
+              ? i > 0 && <div className="mx-2 mb-3 h-px bg-line-strong" />
+              : <div className="px-2.5 pb-1 text-2xs text-ink-3">{g.label}</div>}
+            {g.items.map(link)}
+          </div>
+        ))}
       </nav>
 
-      {/* User footer — Jose Gonzalez */}
-      {!collapsed && (
-        <div style={{
-          padding: '12px 16px',
-          borderTop: '1px solid #E8E6E2',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 10,
-        }}>
-          <div style={{
-            width: 32, height: 32, borderRadius: '50%',
-            background: '#C0392B',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontWeight: 700, fontSize: 12, color: '#fff',
-            flexShrink: 0,
-          }}>JG</div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 12, fontWeight: 600, color: '#1A1A1A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Jose Gonzalez</div>
-            <div style={{ fontSize: 10, color: '#AAAAAA' }}>Day-to-Day Manager</div>
-          </div>
-          <div style={{ color: '#AAAAAA', cursor: 'pointer', fontSize: 14 }}>↗</div>
-        </div>
-      )}
+      <div className="space-y-2 p-3">
+        {!collapsed && (
+          <button type="button" onClick={() => onNavigate('integrations')} className="block w-full rounded-xl border border-line bg-white px-3 py-2.5 text-left shadow-card transition-colors hover:border-line-strong max-md:hidden [@media(max-height:760px)]:hidden">
+            <span className="flex items-center gap-2 text-xs font-medium">
+              <span className="relative flex size-1.5">
+                <span className="absolute inset-0 animate-ping-soft rounded-full bg-good" />
+                <span className="relative size-1.5 rounded-full bg-good" />
+              </span>
+              NEO CONNECT is in sync
+            </span>
+            <span className="mt-0.5 block text-2xs text-ink-3">{connected} of {allIntegrations.length} systems connected</span>
+          </button>
+        )}
+        <button type="button" onClick={() => demoToast('Account settings')} title={collapsed ? currentUser.name : undefined}
+          className={cn('flex w-full items-center gap-2.5 rounded-xl p-2 text-left transition-colors hover:bg-ink/4', collapsed && 'justify-center')}>
+          <Avatar name={currentUser.name} />
+          {!collapsed && (
+            <>
+              <span className="min-w-0 flex-1 leading-tight">
+                <span className="block truncate text-xs font-medium">{currentUser.name}</span>
+                <span className="block truncate text-2xs text-ink-3">{currentUser.role}</span>
+              </span>
+              <ChevronsUpDown className="size-3.5 text-ink-3" />
+            </>
+          )}
+        </button>
+      </div>
     </aside>
   );
-};
+}

@@ -1,21 +1,34 @@
-import React, { useState, useEffect } from 'react';
-import { UserPlus, Trash2, X, Search, ShieldCheck, Mail, Phone } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
+import { AnimatePresence } from 'motion/react';
+import { Info, SearchX, Trash2, UserPlus } from 'lucide-react';
+import { Avatar } from '../components/ui/Avatar';
+import { Badge } from '../components/ui/Badge';
+import { Button, IconButton } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
-import { localDate } from '../data/mockData';
-import { useEscapeKey } from '../components/ui/useEscapeKey';
+import { EmptyState, Notice } from '../components/ui/Details';
+import { Field, Input, SearchInput, Select, Switch } from '../components/ui/Field';
+import { Modal } from '../components/ui/Overlay';
+import { Count, Page, Toolbar } from '../components/ui/Page';
+import { Segmented } from '../components/ui/Segmented';
 import { showToast } from '../components/ui/toast';
+import { localDate } from '../data/mockData';
+import { cn } from '../lib/cn';
+import { shortDate } from '../lib/format';
+import type { Tone } from '../lib/tone';
 
 type Role = 'President' | 'Manager' | 'Salesperson' | 'Viewer';
 interface AppUser {
   id: string; name: string; email: string; phone: string; role: Role; region: string; active: boolean; added: string;
 }
 
-const roleStyle: Record<Role, { color: string; bg: string; border: string; desc: string }> = {
-  President:   { color: '#6B4FA0', bg: '#F3EEF8', border: '#D8C9EE', desc: 'Full access, all reports' },
-  Manager:     { color: '#C0392B', bg: '#FDF1EF', border: '#F5C6BE', desc: 'All salespeople, ActivTrak, users' },
-  Salesperson: { color: '#2D8653', bg: '#EBF5EE', border: '#BDE3CB', desc: 'Own leads, inbox, appointments' },
-  Viewer:      { color: '#555555', bg: '#F0EFED', border: '#E0DDD8', desc: 'Read-only dashboards' },
+const roles: Record<Role, { tone: Tone; access: string }> = {
+  President:   { tone: 'accent',  access: 'Full access, all reports' },
+  Manager:     { tone: 'info',    access: 'All salespeople, activity, users' },
+  Salesperson: { tone: 'good',    access: 'Own leads, inbox, appointments' },
+  Viewer:      { tone: 'neutral', access: 'Read-only dashboards' },
 };
+const roleNames = Object.keys(roles) as Role[];
 
 const seed: AppUser[] = [
   { id: 'u1', name: 'Jose Gonzalez', email: 'jose.gonzalez@example.com', phone: '+1 (214) 555-0142', role: 'Manager', region: 'DFW', active: true, added: '2026-12-01' },
@@ -26,7 +39,7 @@ const seed: AppUser[] = [
 
 const STORE = 'tripai-demo-users';
 
-const isRole = (r: unknown): r is Role => typeof r === 'string' && r in roleStyle;
+const isRole = (r: unknown): r is Role => typeof r === 'string' && r in roles;
 const isUser = (u: unknown): u is AppUser => {
   if (!u || typeof u !== 'object') return false;
   const x = u as Record<string, unknown>;
@@ -46,129 +59,107 @@ function loadUsers(): AppUser[] {
     return seed;
   }
 }
-const input: React.CSSProperties = { width: '100%', background: '#fff', border: '1px solid #D6D3CD', borderRadius: 7, padding: '10px 12px', color: '#1A1A1A', fontSize: 14, minHeight: 44 };
 
-export const UserManagement: React.FC = () => {
-  const [users, setUsers] = useState<AppUser[]>(loadUsers);
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState('');
-  const [form, setForm] = useState({ name: '', email: '', phone: '', role: 'Salesperson' as Role, region: 'DFW' });
-  const [err, setErr] = useState('');
+const emptyForm = { name: '', email: '', phone: '', role: 'Salesperson' as Role, region: 'DFW' };
 
-  useEffect(() => { try { localStorage.setItem(STORE, JSON.stringify(users)); } catch { /* ignore */ } }, [users]);
+function AddUserModal({ users, onAdd, onClose }: { users: AppUser[]; onAdd: (user: AppUser) => void; onClose: () => void }) {
+  const [form, setForm] = useState(emptyForm);
+  const [error, setError] = useState('');
+  const set = (patch: Partial<typeof emptyForm>) => setForm(f => ({ ...f, ...patch }));
 
-  const flash = (m: string) => showToast(m);
-  useEscapeKey(() => setOpen(false), open);
-
-  const submit = (e: React.FormEvent) => {
+  const submit = (e: FormEvent) => {
     e.preventDefault();
     const name = form.name.trim(), email = form.email.trim().toLowerCase();
-    if (!name) return setErr('Enter a name.');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setErr('Enter a valid email address.');
-    if (users.some(u => u.email === email)) return setErr('A user with this email already exists.');
-    setUsers(p => [{ id: `u${Date.now()}`, name, email, phone: form.phone.trim(), role: form.role, region: form.region, active: true, added: localDate() }, ...p]);
-    setForm({ name: '', email: '', phone: '', role: 'Salesperson', region: 'DFW' });
-    setErr(''); setOpen(false); flash(`${name} added. An invite email would be sent in production.`);
+    if (!name) return setError('Enter a name.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setError('Enter a valid email address.');
+    if (users.some(u => u.email === email)) return setError('A user with this email already exists.');
+    onAdd({ ...form, id: `u${Date.now()}`, name, email, phone: form.phone.trim(), active: true, added: localDate() });
   };
 
-  const toggle = (id: string) => setUsers(p => p.map(u => u.id === id ? { ...u, active: !u.active } : u));
-  const remove = (u: AppUser) => { if (window.confirm(`Remove ${u.name}?`)) { setUsers(p => p.filter(x => x.id !== u.id)); flash(`${u.name} removed.`); } };
+  return (
+    <Modal title="Add user" subtitle={roles[form.role].access} onClose={onClose}
+      footer={<><Button onClick={onClose}>Cancel</Button><Button type="submit" form="add-user" variant="primary" icon={UserPlus}>Add user</Button></>}>
+      <form id="add-user" noValidate onSubmit={submit} className="space-y-4">
+        <Field label="Full name"><Input value={form.name} onChange={e => set({ name: e.target.value })} maxLength={80} data-autofocus /></Field>
+        <Field label="Email"><Input type="email" value={form.email} onChange={e => set({ email: e.target.value })} maxLength={120} /></Field>
+        <Field label="Mobile phone (optional)"><Input type="tel" value={form.phone} onChange={e => set({ phone: e.target.value })} maxLength={30} /></Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Role"><Select value={form.role} onChange={e => set({ role: e.target.value as Role })}>{roleNames.map(r => <option key={r}>{r}</option>)}</Select></Field>
+          <Field label="Region"><Select value={form.region} onChange={e => set({ region: e.target.value })}>{['DFW', 'Houston', 'Austin', 'San Antonio', 'All'].map(r => <option key={r}>{r}</option>)}</Select></Field>
+        </div>
+        {error && <div role="alert"><Notice tone="bad">{error}</Notice></div>}
+      </form>
+    </Modal>
+  );
+}
 
-  const filtered = users.filter(u => (u.name + u.email + u.role).toLowerCase().includes(search.toLowerCase()));
+export function UserManagement() {
+  const [users, setUsers] = useState<AppUser[]>(loadUsers);
+  const [adding, setAdding] = useState(false);
+  const [removing, setRemoving] = useState<AppUser | null>(null);
+  const [search, setSearch] = useState('');
+  const [role, setRole] = useState<Role | 'all'>('all');
+
+  useEffect(() => { try { localStorage.setItem(STORE, JSON.stringify(users)); } catch { /* storage is blocked */ } }, [users]);
+
+  const add = (user: AppUser) => {
+    setUsers(p => [user, ...p]);
+    setAdding(false);
+    showToast(`${user.name} added. An invite email would be sent in production.`);
+  };
+  const toggle = (id: string) => setUsers(p => p.map(u => (u.id === id ? { ...u, active: !u.active } : u)));
+  const remove = (user: AppUser) => {
+    setUsers(p => p.filter(u => u.id !== user.id));
+    setRemoving(null);
+    showToast(`${user.name} removed.`);
+  };
+
+  const q = search.trim().toLowerCase();
+  const filtered = users.filter(u => (role === 'all' || u.role === role) && `${u.name} ${u.email} ${u.role}`.toLowerCase().includes(q));
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-        <div style={{ position: 'relative', flex: 1, minWidth: 200 }}>
-          <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#BBB' }} />
-          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search users…" style={{ ...input, paddingLeft: 30 }} />
-        </div>
-        <button onClick={() => setOpen(true)} style={{ background: '#C0392B', color: '#fff', fontWeight: 600, fontSize: 14, padding: '0 18px', minHeight: 44, borderRadius: 8, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 7 }}>
-          <UserPlus size={16} /> Add User
-        </button>
-      </div>
+    <Page title="Users" description={`${users.filter(u => u.active).length} of ${users.length} people can sign in.`}
+      actions={<Button variant="primary" icon={UserPlus} onClick={() => setAdding(true)}>Add user</Button>}>
+      <Toolbar end={<Count value={filtered.length} one="user" />}>
+        <Segmented label="Role" value={role} onChange={setRole}
+          options={[{ value: 'all', label: 'All', count: users.length }, ...roleNames.map(r => ({ value: r, label: r, count: users.filter(u => u.role === r).length }))]} />
+        <SearchInput value={search} onChange={setSearch} placeholder="Search users" className="w-56 max-md:w-full" />
+      </Toolbar>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 }}>
-        {(Object.keys(roleStyle) as Role[]).map(r => (
-          <Card key={r}>
-            <div style={{ fontSize: 11, color: '#888', fontWeight: 600, textTransform: 'uppercase' }}>{r}s</div>
-            <div style={{ fontSize: 26, fontWeight: 700, color: roleStyle[r].color }}>{users.filter(u => u.role === r).length}</div>
-          </Card>
-        ))}
-      </div>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {filtered.map(u => {
-          const rs = roleStyle[u.role];
-          return (
-            <Card key={u.id} style={{ opacity: u.active ? 1 : 0.6 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-                <div style={{ width: 40, height: 40, borderRadius: '50%', background: rs.bg, border: `2px solid ${rs.border}`, color: rs.color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 13, flexShrink: 0 }}>
-                  {u.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
-                </div>
-                <div style={{ flex: 1, minWidth: 180 }}>
-                  <div style={{ fontSize: 14, fontWeight: 600, color: '#1A1A1A' }}>{u.name}</div>
-                  <div style={{ fontSize: 12, color: '#888', display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}><Mail size={11} />{u.email}</span>
-                    {u.phone && <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}><Phone size={11} />{u.phone}</span>}
-                  </div>
-                  <div style={{ fontSize: 11, color: '#AAA', marginTop: 2 }}>{rs.desc} · {u.region} · added {u.added}</div>
-                </div>
-                <span style={{ fontSize: 11, background: rs.bg, color: rs.color, border: `1px solid ${rs.border}`, padding: '3px 10px', borderRadius: 20, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }}>
-                  <ShieldCheck size={12} />{u.role}
+      {filtered.length === 0
+        ? <EmptyState icon={SearchX} title="No users match" hint="Try another name or role." />
+        : (
+          <Card flush className="@container divide-y divide-line">
+            {filtered.map(u => (
+              <div key={u.id} className="flex items-center gap-4 px-5 py-3.5 max-md:px-4 @max-xl:flex-wrap @max-xl:gap-3">
+                <span className={cn('flex min-w-0 flex-1 items-center gap-3 @max-xl:basis-full', !u.active && 'opacity-55')}>
+                  <Avatar name={u.name} size="lg" />
+                  <span className="min-w-0">
+                    <span className="block font-medium">{u.name}</span>
+                    <span className="flex flex-wrap gap-x-2 text-xs text-ink-3"><span className="break-all">{u.email}</span>{u.phone && <span>{u.phone}</span>}</span>
+                  </span>
                 </span>
-                <button onClick={() => toggle(u.id)} style={{ minHeight: 40, padding: '0 14px', borderRadius: 7, border: '1px solid #D6D3CD', background: '#fff', color: u.active ? '#2D8653' : '#888', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
-                  {u.active ? 'Active' : 'Inactive'}
-                </button>
-                <button onClick={() => remove(u)} aria-label={`Remove ${u.name}`} style={{ minHeight: 40, minWidth: 40, borderRadius: 7, border: '1px solid #F5C6BE', background: '#FDF1EF', color: '#C0392B', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Trash2 size={15} />
-                </button>
+                <span className="w-56 text-xs text-ink-3 @max-4xl:hidden">{roles[u.role].access}</span>
+                <span className="w-32 text-xs text-ink-3 @max-3xl:hidden">{u.region} · {shortDate(u.added)}</span>
+                <span className="flex w-24 @max-xl:w-auto @max-xl:flex-1"><Badge tone={roles[u.role].tone}>{u.role}</Badge></span>
+                <Switch checked={u.active} onChange={() => toggle(u.id)} label={`Access for ${u.name}`} />
+                <IconButton icon={Trash2} label={`Remove ${u.name}`} onClick={() => setRemoving(u)} className="-mr-2 hover:text-bad-ink" />
               </div>
-            </Card>
-          );
-        })}
-        {filtered.length === 0 && <div style={{ textAlign: 'center', color: '#888', padding: 30 }}>No users match your search.</div>}
-      </div>
+            ))}
+          </Card>
+        )}
 
-      <div style={{ fontSize: 11, color: '#888', background: '#FAFAF9', border: '1px solid #E8E6E2', borderRadius: 8, padding: '10px 14px' }}>
-        Demo only: users are saved in this browser and do not create real logins. Production would use your company sign-in (SSO).
-      </div>
+      <Notice icon={Info}>Demo only: users are saved in this browser and do not create real logins. Production would use your company sign-in (SSO).</Notice>
 
-      {open && (
-        <div onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.35)', zIndex: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-          <form role="dialog" aria-modal="true" aria-labelledby="add-user-title" onSubmit={submit} onClick={e => e.stopPropagation()} style={{ background: '#fff', borderRadius: 12, padding: 22, width: '100%', maxWidth: 440, maxHeight: '90vh', overflow: 'auto', boxShadow: '0 20px 60px rgba(0,0,0,0.2)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-              <div id="add-user-title" style={{ fontSize: 17, fontWeight: 700, color: '#1A1A1A' }}>Add User</div>
-              <button type="button" onClick={() => setOpen(false)} aria-label="Close add user" style={{ background: 'none', border: 'none', color: '#888', minHeight: 40, minWidth: 40, cursor: 'pointer' }}><X size={18} /></button>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <label style={{ fontSize: 12, fontWeight: 600, color: '#555' }}>Full name
-                <input style={{ ...input, marginTop: 4 }} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} maxLength={80} autoFocus />
-              </label>
-              <label style={{ fontSize: 12, fontWeight: 600, color: '#555' }}>Email
-                <input style={{ ...input, marginTop: 4 }} type="email" maxLength={120} value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
-              </label>
-              <label style={{ fontSize: 12, fontWeight: 600, color: '#555' }}>Mobile phone (optional)
-                <input style={{ ...input, marginTop: 4 }} type="tel" maxLength={30} value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} />
-              </label>
-              <label style={{ fontSize: 12, fontWeight: 600, color: '#555' }}>Role
-                <select style={{ ...input, marginTop: 4 }} value={form.role} onChange={e => setForm({ ...form, role: e.target.value as Role })}>
-                  {(Object.keys(roleStyle) as Role[]).map(r => <option key={r} value={r}>{r} — {roleStyle[r].desc}</option>)}
-                </select>
-              </label>
-              <label style={{ fontSize: 12, fontWeight: 600, color: '#555' }}>Region
-                <select style={{ ...input, marginTop: 4 }} value={form.region} onChange={e => setForm({ ...form, region: e.target.value })}>
-                  {['DFW', 'Houston', 'Austin', 'San Antonio', 'All'].map(r => <option key={r}>{r}</option>)}
-                </select>
-              </label>
-              {err && <div role="alert" style={{ color: '#C0392B', background: '#FDF1EF', border: '1px solid #F5C6BE', borderRadius: 7, padding: '8px 10px', fontSize: 12 }}>{err}</div>}
-              <button type="submit" style={{ background: '#C0392B', color: '#fff', fontWeight: 600, fontSize: 14, minHeight: 46, borderRadius: 8, border: 'none', cursor: 'pointer' }}>Add user</button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      
-    </div>
+      <AnimatePresence>
+        {adding && <AddUserModal key="add" users={users} onAdd={add} onClose={() => setAdding(false)} />}
+        {removing && (
+          <Modal key="remove" title={`Remove ${removing.name}?`} onClose={() => setRemoving(null)}
+            footer={<><Button onClick={() => setRemoving(null)}>Keep</Button><Button variant="danger" icon={Trash2} onClick={() => remove(removing)}>Remove</Button></>}>
+            <p className="text-ink-2">They will lose access to TripAI. To block them for a while, turn off their access instead.</p>
+          </Modal>
+        )}
+      </AnimatePresence>
+    </Page>
   );
-};
+}

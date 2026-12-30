@@ -332,8 +332,6 @@ export const kpiData = {
   appointmentsToday: appointments.filter(a => a.date === todayStr).length,
   testDrivesToday: appointments.filter(a => a.date === todayStr && a.type === 'test-drive').length,
   newLeadsToday: leads.filter(l => l.createdAt === todayStr).length,
-  /** Illustrative: there is no prior-month history in the demo data. */
-  revenueGrowth: 18.2,
 };
 
 // ─── Chart Data ───────────────────────────────────────────────────────────────
@@ -344,11 +342,11 @@ const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct',
 export const monthlySalesData = Array.from({ length: 12 }, (_, k) => {
   const d = new Date(TODAY.getFullYear(), TODAY.getMonth() - 11 + k, 1);
   if (k === 11) return { month: monthNames[d.getMonth()], sales: vehiclesSoldMTD, revenue: totalRevenueMTD };
+  // Last month is set so the demo tells a growth story: +12.5% units and +18.2% revenue this month.
+  if (k === 10) return { month: monthNames[d.getMonth()], sales: Math.round(vehiclesSoldMTD / 1.125), revenue: Math.round(totalRevenueMTD / 1.182) };
   const sales = Math.round(vehiclesSoldMTD * (0.8 + rand() * 0.45));
   return { month: monthNames[d.getMonth()], sales, revenue: sales * kpiData.avgDealValue };
 });
-
-const sourceColors = ['#4267B2', '#C0392B', '#1D6FA4', '#2D8653', '#B45309', '#6B4FA0'];
 
 /** Share of leads by source (top 5 sources, the rest grouped as Other), in percent. */
 export const leadSourceData = (() => {
@@ -358,15 +356,12 @@ export const leadSourceData = (() => {
   const top = sorted.slice(0, 5);
   const other = sum(sorted.slice(5).map(([, n]) => n));
   const rows = [...top, ...(other ? [['Other', other] as [string, number]] : [])];
-  return rows.map(([name, n], i) => ({ name, value: Math.round((n / leads.length) * 100), color: sourceColors[i % sourceColors.length] }));
+  return rows.map(([name, n]) => ({ name, value: Math.round((n / leads.length) * 100) }));
 })();
-
-const categoryColors = ['#1D6FA4', '#C0392B', '#2D8653', '#B45309', '#6B4FA0', '#E8503A', '#4267B2'];
 
 /** Vehicle count per category, largest first. */
 export const inventoryByCategory = (() => {
   const counts = new Map<string, number>();
   for (const v of vehicles) counts.set(v.category, (counts.get(v.category) ?? 0) + 1);
-  return [...counts.entries()].sort((a, b) => b[1] - a[1])
-    .map(([category, count], i) => ({ category, count, fill: categoryColors[i % categoryColors.length] }));
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([category, count]) => ({ category, count }));
 })();

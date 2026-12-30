@@ -1,5 +1,8 @@
 import { Component } from 'react';
 import type { ErrorInfo, ReactNode } from 'react';
+import { TriangleAlert } from 'lucide-react';
+import { Button } from './ui/Button';
+import { EmptyState } from './ui/Details';
 
 interface Props { children: ReactNode; onReset?: () => void }
 interface State { error: Error | null }
@@ -24,14 +27,9 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (!this.state.error) return this.props.children;
     return (
-      <div role="alert" style={{ background: '#fff', border: '1px solid #F5C6BE', borderRadius: 10, padding: 24, maxWidth: 520, margin: '40px auto', textAlign: 'center' }}>
-        <div style={{ fontSize: 17, fontWeight: 700, color: '#C0392B', marginBottom: 8 }}>This screen hit a problem</div>
-        <p style={{ fontSize: 13, color: '#555', marginBottom: 16, lineHeight: 1.6 }}>
-          The rest of the app still works. Try again, or go back to the dashboard.
-        </p>
-        <button onClick={this.reset} style={{ background: '#C0392B', color: '#fff', border: 'none', borderRadius: 8, padding: '0 20px', minHeight: 44, fontWeight: 600, fontSize: 14, cursor: 'pointer' }}>
-          Back to dashboard
-        </button>
+      <div role="alert">
+        <EmptyState icon={TriangleAlert} title="This screen hit a problem" hint="The rest of the app still works. Try again, or go back to the dashboard."
+          action={<Button variant="primary" onClick={this.reset}>Back to dashboard</Button>} />
       </div>
     );
   }
