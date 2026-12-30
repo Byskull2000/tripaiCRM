@@ -7,7 +7,8 @@ import { Badge } from '../components/ui/Badge';
 import { Button, IconButton } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { EmptyState, Notice } from '../components/ui/Details';
-import { Field, Input, SearchInput, Select, Switch } from '../components/ui/Field';
+import { Field, Input, SearchInput, Switch } from '../components/ui/Field';
+import { Select } from '../components/ui/Select';
 import { Modal } from '../components/ui/Overlay';
 import { Count, Page, Toolbar } from '../components/ui/Page';
 import { Segmented } from '../components/ui/Segmented';
@@ -84,8 +85,8 @@ function AddUserModal({ users, onAdd, onClose }: { users: AppUser[]; onAdd: (use
         <Field label="Email"><Input type="email" value={form.email} onChange={e => set({ email: e.target.value })} maxLength={120} /></Field>
         <Field label="Mobile phone (optional)"><Input type="tel" value={form.phone} onChange={e => set({ phone: e.target.value })} maxLength={30} /></Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Role"><Select value={form.role} onChange={e => set({ role: e.target.value as Role })}>{roleNames.map(r => <option key={r}>{r}</option>)}</Select></Field>
-          <Field label="Region"><Select value={form.region} onChange={e => set({ region: e.target.value })}>{['DFW', 'Houston', 'Austin', 'San Antonio', 'All'].map(r => <option key={r}>{r}</option>)}</Select></Field>
+          <Field label="Role"><Select value={form.role} onChange={role => set({ role })} options={roleNames.map(r => ({ value: r, label: r }))} /></Field>
+          <Field label="Region"><Select value={form.region} onChange={region => set({ region })} options={['DFW', 'Houston', 'Austin', 'San Antonio', 'All'].map(r => ({ value: r, label: r }))} /></Field>
         </div>
         {error && <div role="alert"><Notice tone="bad">{error}</Notice></div>}
       </form>

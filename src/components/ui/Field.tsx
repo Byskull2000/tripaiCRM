@@ -1,7 +1,8 @@
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
-import { ChevronDown, Search, X } from 'lucide-react';
+import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react';
+import { Search, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/cn';
+import { Select } from './Select';
 
 const control = 'w-full rounded-control bg-white text-sm text-ink ring-1 ring-line-strong ring-inset placeholder:text-ink-3 transition-shadow hover:ring-ink-3/50 focus-visible:-outline-offset-1';
 
@@ -24,15 +25,6 @@ export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTex
   return <textarea {...props} className={cn(control, 'field-sizing-content block min-h-20 resize-none px-3 py-2.5', className)} />;
 }
 
-export function Select({ className, children, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return (
-    <span className="relative block">
-      <select {...props} className={cn(control, 'h-10 appearance-none pr-9 pl-3 max-md:h-11', className)}>{children}</select>
-      <ChevronDown className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-ink-3" />
-    </span>
-  );
-}
-
 interface SearchInputProps { value: string; onChange: (value: string) => void; placeholder: string; className?: string }
 
 export function SearchInput({ value, onChange, placeholder, className }: SearchInputProps) {
@@ -51,18 +43,11 @@ export function SearchInput({ value, onChange, placeholder, className }: SearchI
 
 interface FilterSelectProps<T extends string> { label: string; icon?: LucideIcon; value: T; options: { value: T; label: string }[]; onChange: (value: T) => void }
 
-/** Compact "Label: value" filter. A native select sits on top, so it works with keyboard and phone pickers. */
+/** Compact "Label: value" filter. */
 export function FilterSelect<T extends string>({ label, icon: Icon, value, options, onChange }: FilterSelectProps<T>) {
   return (
-    <span className="relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-control bg-white px-3 text-xs shadow-card ring-1 ring-line-strong transition-colors ring-inset focus-within:outline-2 focus-within:outline-accent hover:bg-panel max-md:h-11">
-      {Icon && <Icon className="size-3.5 text-ink-3" />}
-      <span className="text-ink-3">{label}:</span>
-      <span className="font-medium">{options.find(o => o.value === value)?.label}</span>
-      <ChevronDown className="size-3.5 text-ink-3" />
-      <select aria-label={label} value={value} onChange={e => onChange(e.target.value as T)} className="absolute inset-0 w-full cursor-pointer opacity-0">
-        {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-      </select>
-    </span>
+    <Select compact label={label} value={value} options={options} onChange={onChange}
+      prefix={<>{Icon && <Icon className="size-3.5 text-ink-3" />}<span className="font-normal text-ink-3">{label}:</span></>} />
   );
 }
 
