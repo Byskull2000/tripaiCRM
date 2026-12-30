@@ -92,7 +92,7 @@ export function AIAssistant() {
           </div>
 
           <div className="slide-x flex gap-2 px-4 pb-2 lg:hidden">
-            {suggestions.map(s => <button key={s.text} type="button" disabled={loading} onClick={() => send(s.text)} className="h-10 shrink-0 rounded-full bg-accent-soft px-3 text-xs text-accent-ink disabled:opacity-50">{s.text}</button>)}
+            {suggestions.map(s => <button key={s.text} type="button" disabled={loading} onClick={() => send(s.text)} className="h-10 shrink-0 rounded-full bg-white px-3 text-xs text-ink-2 ring-1 ring-line-strong ring-inset hover:bg-panel disabled:opacity-50">{s.text}</button>)}
           </div>
           <form onSubmit={e => { e.preventDefault(); send(input); }} className="m-3 mt-1 flex items-end gap-2 rounded-xl p-1.5 ring-1 ring-line-strong transition-shadow ring-inset focus-within:ring-2 focus-within:ring-accent">
             <textarea value={input} onChange={e => setInput(e.target.value)} maxLength={500} rows={1} aria-label="Message the assistant" placeholder="Ask about leads, inventory or performance…"

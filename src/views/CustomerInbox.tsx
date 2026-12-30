@@ -105,7 +105,7 @@ export function CustomerInbox() {
           <footer className="border-t border-line p-4">
             <div className="slide-x mb-2.5 flex gap-1.5 xl:flex-wrap">
               {quickReplies.map(text => (
-                <button key={text} type="button" onClick={() => setReply(text)} className="h-7 shrink-0 rounded-full bg-accent-soft px-3 text-xs text-accent-ink transition-colors hover:bg-accent-line max-md:h-10">{text}</button>
+                <button key={text} type="button" onClick={() => setReply(text)} className="h-7 shrink-0 rounded-full bg-white px-3 text-xs text-ink-2 ring-1 ring-line-strong transition-colors ring-inset hover:bg-panel hover:text-ink max-md:h-10">{text}</button>
               ))}
             </div>
             <div className="rounded-xl ring-1 ring-line-strong transition-shadow ring-inset focus-within:ring-2 focus-within:ring-accent">
