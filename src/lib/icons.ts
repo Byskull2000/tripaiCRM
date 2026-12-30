@@ -1,18 +1,19 @@
 import {
-  Briefcase, Camera, Car, Footprints, Globe, Handshake, KeyRound, Mail, Megaphone, MessageCircle, MessageSquare,
-  MessagesSquare, Phone, PhoneCall, Search, ShoppingCart, Wrench, Zap,
+  Car, Footprints, Globe, Handshake, KeyRound, Mail, Megaphone, MessageSquare,
+  MessagesSquare, Phone, Wrench, Zap,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { AmazonLogo, GoogleLogo, InstagramLogo, LinkedinLogo, MetaLogo, WhatsappLogo } from './brandIcons';
 import type { Appointment, Message } from '../data/mockData';
 
 /** Icons for lead sources and ad platforms. Unknown names fall back to a megaphone. */
 const sources: Record<string, LucideIcon> = {
-  'Meta Ads': Megaphone, Meta: Megaphone,
-  'Google Ads': Search, Google: Search,
-  'Amazon Ads': ShoppingCart, Amazon: ShoppingCart,
+  'Meta Ads': MetaLogo, Meta: MetaLogo,
+  'Google Ads': GoogleLogo, Google: GoogleLogo,
+  'Amazon Ads': AmazonLogo, Amazon: AmazonLogo,
   'NEO CONNECT': Zap,
-  Instagram: Camera,
-  LinkedIn: Briefcase,
+  Instagram: InstagramLogo,
+  LinkedIn: LinkedinLogo,
   Referral: Handshake,
   Website: Globe,
   Phone,
@@ -23,8 +24,8 @@ export const sourceIcon = (name: string): LucideIcon => sources[name] ?? Megapho
 export const channelIcon: Record<Message['channel'], LucideIcon> = {
   email: Mail,
   sms: MessageSquare,
-  whatsapp: MessageCircle,
-  'amazon-connect': PhoneCall,
+  whatsapp: WhatsappLogo,
+  'amazon-connect': AmazonLogo,
 };
 
 export const appointmentIcon: Record<Appointment['type'], LucideIcon> = {

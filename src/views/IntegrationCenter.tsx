@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { Check, CircleCheck, CircleOff, Plug, RefreshCw, Settings2, Zap } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { Badge, StatusBadge, Tag } from '../components/ui/Badge';
 import { Tile } from '../components/ui/Avatar';
 import { Button, IconButton } from '../components/ui/Button';
@@ -12,6 +13,7 @@ import { StatStrip } from '../components/ui/StatStrip';
 import { demoToast } from '../components/ui/toast';
 import { allIntegrations, coreIntegrations, wholesaleIntegrations } from '../data/integrations';
 import type { Integration } from '../data/integrations';
+import { AmazonLogo, GoogleLogo, InstagramLogo, MetaLogo } from '../lib/brandIcons';
 import type { StatusMeta } from '../lib/status';
 
 const statusMeta: Record<Integration['status'], StatusMeta> = {
@@ -19,6 +21,8 @@ const statusMeta: Record<Integration['status'], StatusMeta> = {
   syncing: { label: 'Syncing', tone: 'warn' },
   disconnected: { label: 'Disconnected', tone: 'bad' },
 };
+/** Systems without a logo here show their initial. */
+const logos: Partial<Record<string, LucideIcon>> = { meta: MetaLogo, google: GoogleLogo, amazon: AmazonLogo, insta: InstagramLogo };
 const countOf = (s: Integration['status']) => allIntegrations.filter(i => i.status === s).length;
 const neo = coreIntegrations.find(i => i.id === 'neo')!;
 
@@ -70,7 +74,7 @@ export function IntegrationCenter() {
             {g.items.map(i => (
               <Card key={i.id} interactive className="flex flex-col">
                 <div className="flex items-start gap-3">
-                  <Tile letter={i.name[0]} />
+                  <Tile icon={logos[i.id]} letter={i.name[0]} />
                   <div className="min-w-0 flex-1">
                     <CardButton onClick={() => setSelected(i)} className="block font-medium">{i.name}</CardButton>
                     <div className="text-xs text-ink-3">{i.dataPoints}</div>
@@ -92,7 +96,7 @@ export function IntegrationCenter() {
 
       <AnimatePresence>
         {selected && (
-          <Drawer key={selected.id} title={selected.name} subtitle={selected.dataPoints} media={<Tile letter={selected.name[0]} size="lg" />} onClose={() => setSelected(null)}
+          <Drawer key={selected.id} title={selected.name} subtitle={selected.dataPoints} media={<Tile icon={logos[selected.id]} letter={selected.name[0]} size="lg" />} onClose={() => setSelected(null)}
             footer={selected.status === 'disconnected'
               ? <Button variant="primary" icon={Plug} onClick={() => demoToast(`Connect ${selected.name}`)}>Connect</Button>
               : <Button icon={Settings2} onClick={() => demoToast(`Configure ${selected.name}`)}>Configure</Button>}>

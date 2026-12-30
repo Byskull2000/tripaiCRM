@@ -16,6 +16,7 @@ import type { DemoMode, IconName } from '../data/liveDemo';
 import { kpiData } from '../data/mockData';
 import { cn } from '../lib/cn';
 import { money } from '../lib/format';
+import { AmazonLogo } from '../lib/brandIcons';
 
 const stepIcon: Record<IconName, LucideIcon> = {
   megaphone: Megaphone,
@@ -53,7 +54,7 @@ const modes: Record<DemoMode, { label: string; icon: LucideIcon; intro: string; 
     done: 'Every salesperson sees the reservation, so the car cannot be promised twice.',
   },
   amazon: {
-    label: 'Amazon Connect', icon: PhoneCall,
+    label: 'Amazon Connect', icon: AmazonLogo,
     intro: 'Watch the automatic call, SMS and email to one customer.',
     note: 'TripAI starts the whole sequence. The salesperson joins when the customer answers.',
     doneTitle: 'Appointment booked through Amazon Connect',

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CircleDollarSign, Eye, HandCoins, LayoutGrid, MousePointerClick, Pause, Play, Plus, Rocket, Settings2, Target, ThumbsUp } from 'lucide-react';
+import { CircleDollarSign, Eye, HandCoins, LayoutGrid, MousePointerClick, Pause, Play, Plus, Rocket, Settings2, Target } from 'lucide-react';
 import { AdPreviewCard } from '../components/AdPreviewCard';
 import { Tile } from '../components/ui/Avatar';
 import { StatusBadge } from '../components/ui/Badge';
@@ -19,6 +19,7 @@ import { adPreviews, campaigns, facebookCampaigns } from '../data/marketing';
 import type { Campaign } from '../data/marketing';
 import { cn } from '../lib/cn';
 import { compact, compactMoney, money, shortDate } from '../lib/format';
+import { FacebookLogo } from '../lib/brandIcons';
 import { sourceIcon } from '../lib/icons';
 import type { StatusMeta } from '../lib/status';
 import { MarketingProfit } from './MarketingProfit';
@@ -169,7 +170,7 @@ export function MarketingCenter() {
       <Segmented label="Section" value={tab} onChange={setTab} className="self-start" options={[
         { value: 'campaigns', label: 'All campaigns', icon: LayoutGrid },
         { value: 'profit', label: 'Profit', icon: HandCoins },
-        { value: 'facebook', label: 'Facebook', icon: ThumbsUp },
+        { value: 'facebook', label: 'Facebook', icon: FacebookLogo },
         { value: 'create', label: 'Create', icon: Plus },
       ]} />
 
