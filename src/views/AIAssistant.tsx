@@ -98,7 +98,7 @@ export function AIAssistant() {
             <textarea value={input} onChange={e => setInput(e.target.value)} maxLength={500} rows={1} aria-label="Message the assistant" placeholder="Ask about leads, inventory or performance…"
               onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(input); } }}
               className="field-sizing-content max-h-32 min-h-9 flex-1 resize-none bg-transparent px-2.5 py-2 text-sm outline-none placeholder:text-ink-3" />
-            <button type="submit" aria-label="Send" disabled={!input.trim() || loading} className="flex size-9 shrink-0 max-md:size-11 items-center justify-center rounded-control bg-ink text-white transition-[opacity,transform] active:scale-95 disabled:opacity-30">
+            <button type="submit" aria-label="Send" disabled={!input.trim() || loading} className="flex size-9 shrink-0 max-md:size-11 items-center justify-center rounded-control bg-accent text-white transition-[opacity,transform] active:scale-95 disabled:opacity-30">
               <ArrowUp className="size-4" />
             </button>
           </form>

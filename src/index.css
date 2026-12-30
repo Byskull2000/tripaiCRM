@@ -24,16 +24,16 @@
   --color-ink-2: #4c4c58;
   --color-ink-3: #6c6c79;
 
-  /* Accent: selection, links, charts. Main buttons use `ink`. */
-  --color-accent: #5b4fe5;
-  --color-accent-ink: #4a3ed1;
-  --color-accent-soft: #f0eefe;
-  --color-accent-line: #d9d4fb;
+  /* Accent: the brand red. Main buttons, selection, links, charts. */
+  --color-accent: #d3202f;
+  --color-accent-ink: #ad1522;
+  --color-accent-soft: #fdedee;
+  --color-accent-line: #f8d0d3;
   /* Charts only: a lighter accent, and the second series. */
-  --color-accent-mid: #b8b1f5;
-  --color-series-2: #00b894;
+  --color-accent-mid: #f0a3a9;
+  --color-series-2: #3f4a5c;
 
-  /* Status: only for state, never for decoration. Red means "needs attention". */
+  /* Status: only for state, never for decoration. A red soft badge means "needs attention". */
   --color-good: #0e9f6e;
   --color-good-ink: #08734e;
   --color-good-soft: #e8f7f1;

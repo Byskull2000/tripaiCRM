@@ -4,7 +4,7 @@ import type { LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/cn';
 
 const variants = {
-  primary: 'bg-ink text-white hover:bg-ink/85 shadow-card',
+  primary: 'bg-accent text-white hover:bg-accent-ink shadow-card',
   secondary: 'bg-white text-ink ring-1 ring-inset ring-line-strong hover:bg-panel shadow-card',
   soft: 'bg-accent-soft text-accent-ink hover:bg-accent-line/70',
   ghost: 'text-ink-2 hover:bg-sunken hover:text-ink',
