@@ -76,6 +76,31 @@ export const navItems: NavItem[] = navGroups.flatMap(g => g.items);
 export const navItem = (view: View): NavItem => navItems.find(n => n.id === view)!;
 export const navGroupOf = (view: View): NavGroup => navGroups.find(g => g.items.some(i => i.id === view))!;
 
+export const homeView: View = 'executive';
+
+/** Tabs inside a screen. In the address they take the same place as a search or a decision id. */
+const sections: Partial<Record<View, readonly string[]>> = {
+  inventory: ['stock', 'profit', 'demand'],
+  marketing: ['campaigns', 'profit', 'facebook', 'create'],
+  'team-performance': ['sales', 'response'],
+};
+export const isSection = (view: View, param = '') => !!sections[view]?.includes(param);
+
+export interface Route { view: View; /** Tab, search text or decision to open. */ param?: string }
+
+export const routePath = ({ view, param }: Route) => (param ? `${view}/${encodeURIComponent(param)}` : view);
+
+export function parseRoute(path: string): Route {
+  const [id, param] = path.split('/');
+  const view = navItems.find(n => n.id === id)?.id ?? homeView;
+  if (!param) return { view };
+  try {
+    return { view, param: decodeURIComponent(param) };
+  } catch {
+    return { view }; // A hand-typed address with a stray "%".
+  }
+}
+
 /** The most important screens, shown in the phone bottom bar. */
 export const mobileNavItems: NavItem[] = (['executive', 'round', 'leads', 'inbox', 'appointments'] as View[]).map(navItem);
 

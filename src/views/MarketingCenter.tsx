@@ -156,8 +156,11 @@ function CreateTab() {
   );
 }
 
-export function MarketingCenter() {
-  const [tab, setTab] = useState<'campaigns' | 'profit' | 'facebook' | 'create'>('campaigns');
+const tabs = ['campaigns', 'profit', 'facebook', 'create'] as const;
+type Tab = (typeof tabs)[number];
+
+export function MarketingCenter({ section, onSection }: { section?: string; onSection: (tab: Tab) => void }) {
+  const tab = tabs.find(t => t === section) ?? 'campaigns';
   const [platform, setPlatform] = useState('all');
   const filtered = campaigns.filter(c => platform === 'all' || c.platform === platform);
 
@@ -165,9 +168,9 @@ export function MarketingCenter() {
     <Page
       title="Marketing"
       description={`${campaigns.filter(c => c.status === 'active').length} campaigns are running. ${adQueue.waiting} ads are waiting for your approval.`}
-      actions={<Button variant="primary" icon={Plus} onClick={() => setTab('create')}>New campaign</Button>}
+      actions={<Button variant="primary" icon={Plus} onClick={() => onSection('create')}>New campaign</Button>}
     >
-      <Segmented label="Section" value={tab} onChange={setTab} className="self-start" options={[
+      <Segmented label="Section" value={tab} onChange={onSection} className="self-start" options={[
         { value: 'campaigns', label: 'All campaigns', icon: LayoutGrid },
         { value: 'profit', label: 'Profit', icon: HandCoins },
         { value: 'facebook', label: 'Facebook', icon: FacebookLogo },

@@ -152,13 +152,13 @@ const description: Record<Tab, string> = {
 };
 
 /** `initial` is the tab to open, or the text for the search box. */
-export function VehicleInventory({ initial = '' }: { initial?: string }) {
-  const [tab, setTab] = useState<Tab>(isTab(initial) ? initial : 'stock');
+export function VehicleInventory({ initial = '', onSection }: { initial?: string; onSection: (tab: Tab) => void }) {
+  const tab: Tab = isTab(initial) ? initial : 'stock';
   const [selected, setSelected] = useState<Vehicle | null>(null);
 
   return (
     <Page title="Inventory" description={description[tab]}>
-      <Segmented label="Section" value={tab} onChange={setTab} className="self-start" options={[
+      <Segmented label="Section" value={tab} onChange={onSection} className="self-start" options={[
         { value: 'stock', label: 'Stock', icon: CarFront },
         { value: 'profit', label: 'Profit', icon: CircleDollarSign },
         { value: 'demand', label: 'What to buy', icon: ShoppingCart },

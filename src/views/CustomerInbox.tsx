@@ -12,8 +12,10 @@ import { demoToast } from '../components/ui/toast';
 import { messages } from '../data/mockData';
 import type { Message } from '../data/mockData';
 import { cn } from '../lib/cn';
+import { useBackToClose } from '../lib/history';
 import { channelIcon } from '../lib/icons';
 import { channelLabel } from '../lib/status';
+import { useMediaQuery } from '../lib/useMediaQuery';
 
 type Channel = Message['channel'];
 const channels = Object.keys(channelLabel) as Channel[];
@@ -35,6 +37,8 @@ export function CustomerInbox() {
   const [replyChannel, setReplyChannel] = useState<Channel>(messages[0].channel);
   /** Phones show either the list or the open message. */
   const [reading, setReading] = useState(false);
+  const phone = useMediaQuery('(max-width: 767px)');
+  useBackToClose(phone && reading, () => setReading(false));
 
   const q = search.trim().toLowerCase();
   const filtered = messages.filter(m =>

@@ -7,6 +7,7 @@ import { Header } from './components/Header';
 import { LiveDemoModal } from './components/LiveDemoModal';
 import { MobileNav } from './components/MobileNav';
 import { Sidebar } from './components/Sidebar';
+import { homeView, isSection, navItem, parseRoute, routePath } from './components/navigation';
 import type { View } from './components/navigation';
 import { Overlay } from './components/ui/Overlay';
 import { ToastHost } from './components/ui/ToastHost';
@@ -25,6 +26,7 @@ import { TeamPerformance } from './views/TeamPerformance';
 import { UserManagement } from './views/UserManagement';
 import { VehicleInventory } from './views/VehicleInventory';
 import { messages } from './data/mockData';
+import { pushPath, useHashPath } from './lib/history';
 import { useMediaQuery } from './lib/useMediaQuery';
 
 const unreadCount = messages.filter(m => !m.read).length;
@@ -32,12 +34,11 @@ const unreadCount = messages.filter(m => !m.read).length;
 type Layer = 'menu' | 'search' | 'demo' | null;
 
 function App() {
-  const [activeView, setActiveView] = useState<View>('executive');
+  const { view: activeView, param: query } = parseRoute(useHashPath());
   const [collapsed, setCollapsed] = useState(() => window.innerWidth < 1100);
   /** Below 1024 px the full menu would squeeze the screen, so it opens on top of it. */
   const roomForMenu = useMediaQuery('(min-width: 1024px)');
   const [layer, setLayer] = useState<Layer>(null);
-  const [query, setQuery] = useState<string>();
 
   // The window grew while the menu was open: the fixed sidebar takes over.
   if (layer === 'menu' && roomForMenu) setLayer(null);
@@ -45,11 +46,13 @@ function App() {
   const closeLayer = useCallback(() => setLayer(null), []);
 
   /** Opens a screen; `search` fills its search box, or says which tab or decision to open. */
-  const navigate = (view: View, search?: string) => {
+  const navigate = (view: View, param?: string) => {
     setLayer(null);
-    setQuery(search);
-    setActiveView(view);
+    pushPath(routePath({ view, param }), homeView);
   };
+  const openSection = (section: string) => navigate(activeView, section);
+
+  useEffect(() => { document.title = `${navItem(activeView).label} · TripAI`; }, [activeView]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -68,13 +71,13 @@ function App() {
       case 'executive':        return <ExecutiveDashboard onNavigate={navigate} />;
       case 'round':            return <DailyRound onNavigate={navigate} initialId={query} />;
       case 'salesperson':      return <SalespersonDashboard initialSearch={query} />;
-      case 'inventory':        return <VehicleInventory initial={query} />;
-      case 'marketing':        return <MarketingCenter />;
+      case 'inventory':        return <VehicleInventory initial={query} onSection={openSection} />;
+      case 'marketing':        return <MarketingCenter section={query} onSection={openSection} />;
       case 'inbox':            return <CustomerInbox />;
       case 'leads':            return <LeadsFollowups initialSearch={query} />;
       case 'appointments':     return <Appointments />;
       case 'ai-assistant':     return <AIAssistant />;
-      case 'team-performance': return <TeamPerformance />;
+      case 'team-performance': return <TeamPerformance section={query} onSection={openSection} />;
       case 'integrations':     return <IntegrationCenter />;
       case 'manager-guide':    return <ManagerGuide onNavigate={navigate} />;
       case 'activtrak':        return <ActivTrak />;
@@ -99,10 +102,10 @@ function App() {
             onLiveDemo={() => setLayer('demo')}
             onNavigate={navigate}
           />
-          {/* The key remounts the screen, so it plays its entrance and starts scrolled to the top. */}
-          <main key={`${activeView}:${query ?? ''}`} className="min-h-0 flex-1 overflow-y-auto">
+          {/* The key remounts the screen, so it plays its entrance and starts scrolled to the top. Tabs keep it. */}
+          <main key={`${activeView}:${isSection(activeView, query) ? '' : query ?? ''}`} className="min-h-0 flex-1 overflow-y-auto">
             <div className="mx-auto max-w-360 p-6 max-md:p-4">
-              <ErrorBoundary onReset={() => navigate('executive')}>{renderView()}</ErrorBoundary>
+              <ErrorBoundary onReset={() => navigate(homeView)}>{renderView()}</ErrorBoundary>
             </div>
           </main>
           <MobileNav activeView={activeView} onNavigate={navigate} />

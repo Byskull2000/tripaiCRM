@@ -136,11 +136,11 @@ const description: Record<Tab, string> = {
   response: `A new customer usually waits ${duration(responseSummary.typical)} for the first reply. ${counted(waitingReplies.length, 'customer is', 'customers are')} waiting now.`,
 };
 
-export function TeamPerformance() {
-  const [tab, setTab] = useState<Tab>('sales');
+export function TeamPerformance({ section, onSection }: { section?: string; onSection: (tab: Tab) => void }) {
+  const tab: Tab = section === 'response' ? 'response' : 'sales';
   return (
     <Page title="Performance" description={description[tab]}>
-      <Segmented label="Section" value={tab} onChange={setTab} className="self-start" options={[
+      <Segmented label="Section" value={tab} onChange={onSection} className="self-start" options={[
         { value: 'sales', label: 'Sales', icon: Trophy },
         { value: 'response', label: 'Response', icon: Timer },
       ]} />

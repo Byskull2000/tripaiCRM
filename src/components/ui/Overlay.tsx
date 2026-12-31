@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { motion } from 'motion/react';
+import { motion, useIsPresent } from 'motion/react';
 import type { TargetAndTransition } from 'motion/react';
 import { X } from 'lucide-react';
 import { cn } from '../../lib/cn';
+import { useBackToClose } from '../../lib/history';
 import { IconButton } from './Button';
 
 interface OverlayProps {
@@ -20,11 +21,13 @@ interface OverlayProps {
 
 /**
  * Base of every layer that covers the screen. It uses the native <dialog>, so the browser keeps
- * focus inside, closes on Escape and blocks the page behind.
+ * focus inside, closes on Escape and blocks the page behind. Back closes it too.
  * Render it inside <AnimatePresence> to get the closing animation.
  */
 export function Overlay({ label, onClose, children, layout, panel, hidden }: OverlayProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  // Not while it plays its exit: it is already closed.
+  useBackToClose(useIsPresent(), onClose);
 
   useEffect(() => {
     const dialog = ref.current;

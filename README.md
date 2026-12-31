@@ -103,6 +103,10 @@ Minimal and quiet: white surfaces, thin borders, one accent color. Color always 
 | `TrendArea`, `RankBars`, `TickBar` | Change over time, comparing amounts, parts of a whole |
 | `demoToast`, `showToast` | Short notices. `demoToast` adds that nothing was really sent |
 
+### Navigation
+
+The address says where you are (`#/leads`, `#/inventory/profit`), so Back, Forward and reload work. Change screen or tab with `onNavigate`, never with local state. `Overlay` (and so `Drawer` and `Modal`) already closes with Back; for anything else that opens on top of a screen, use `useBackToClose` from `src/lib/history.ts`.
+
 ### Adding a screen
 
 1. Create `src/views/MyScreen.tsx` with `<Page title="…" description="…">` as its root.
