@@ -46,7 +46,7 @@ export function Header({ activeView, unreadCount, onOpenMenu, onOpenSearch, onLi
       <IconButton icon={Bell} label={unreadCount ? `${unreadCount} unread messages` : 'Messages'} bordered onClick={() => onNavigate('inbox')}>
         {unreadCount > 0 && <span className="absolute top-2 right-2.5 size-2 rounded-full bg-bad ring-2 ring-white" />}
       </IconButton>
-      <Button variant="primary" icon={Play} onClick={onLiveDemo}>Live demo</Button>
+      <Button icon={Play} onClick={onLiveDemo}>Live demo</Button>
     </header>
   );
 }

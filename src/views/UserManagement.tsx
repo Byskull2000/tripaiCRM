@@ -11,7 +11,7 @@ import { Field, Input, SearchInput, Switch } from '../components/ui/Field';
 import { Select } from '../components/ui/Select';
 import { Modal } from '../components/ui/Overlay';
 import { Count, Page, Toolbar } from '../components/ui/Page';
-import { Segmented } from '../components/ui/Segmented';
+import { FilterTabs } from '../components/ui/FilterTabs';
 import { showToast } from '../components/ui/toast';
 import { localDate } from '../data/mockData';
 import { cn } from '../lib/cn';
@@ -24,7 +24,7 @@ interface AppUser {
 }
 
 const roles: Record<Role, { tone: Tone; access: string }> = {
-  President:   { tone: 'accent',  access: 'Full access, all reports' },
+  President:   { tone: 'progress',access: 'Full access, all reports' },
   Manager:     { tone: 'info',    access: 'All salespeople, activity, users' },
   Salesperson: { tone: 'good',    access: 'Own leads, inbox, appointments' },
   Viewer:      { tone: 'neutral', access: 'Read-only dashboards' },
@@ -121,10 +121,10 @@ export function UserManagement() {
   return (
     <Page title="Users" description={`${users.filter(u => u.active).length} of ${users.length} people can sign in.`}
       actions={<Button variant="primary" icon={UserPlus} onClick={() => setAdding(true)}>Add user</Button>}>
-      <Toolbar end={<Count value={filtered.length} one="user" />}>
-        <Segmented label="Role" value={role} onChange={setRole}
+      <Toolbar endOnDesktop end={<Count value={filtered.length} one="user" />}>
+        <FilterTabs shown={filtered.length} className="max-md:order-1 max-md:grow-0!" label="Role" value={role} onChange={setRole}
           options={[{ value: 'all', label: 'All', count: users.length }, ...roleNames.map(r => ({ value: r, label: r, count: users.filter(u => u.role === r).length }))]} />
-        <SearchInput value={search} onChange={setSearch} placeholder="Search users" className="w-56 max-md:w-full" />
+        <SearchInput value={search} onChange={setSearch} placeholder="Search users" className="w-56 max-md:flex-1" />
       </Toolbar>
 
       {filtered.length === 0

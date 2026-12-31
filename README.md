@@ -79,11 +79,11 @@ Minimal and quiet: white surfaces, thin borders, one accent color. Color always 
 
 1. **Compose screens from global components.** If a pattern shows up twice, move it to `components/ui/`.
 2. **Use tokens, never loose colors.** Tailwind's default palette is turned off in `index.css`, so `bg-blue-500` does not exist. To rebrand the app, change the `accent*` tokens.
-3. **Say what a color means, not which color it is.** Components take a `tone`: `neutral`, `accent`, `good`, `warn`, `bad` or `info`. Red is only for what needs attention, and a status color always comes with a label.
+3. **Say what a color means, not which color it is.** Components take a `tone`: `neutral`, `accent`, `good`, `warn`, `bad`, `info` or `progress`. A status color always comes with a label.
 4. **Icons come from `lucide-react`.** No emojis in the interface.
-5. **Black is for the main action.** One `primary` button per area.
+5. **Red is the brand and the call to act.** It marks the main action (one `primary` button per area), the selection and what waits for the user. Bars and lines that only show an amount use `data` (blue); different kinds of thing (lead source, type of car) take their icon and color from `lib/icons.ts`.
 6. **Motion explains, it does not decorate.** Short entrances, sliding selection and panels that come from where they live. Everything respects *reduce motion*.
-7. **Phones matter as much as desktops.** The breakpoint is 768 px (`md`). From there to 1024 px the menu stays as icons and opens on top of the screen. Tables become lists, panels fill the screen, buttons and fields get bigger. Above it, give secondary table columns a `from` so they hide when the table is narrow. Names and values wrap to a second line instead of being cut. Rows that slide sideways use `slide-x`, which fades the edge that has more behind it.
+7. **Phones matter as much as desktops.** The breakpoint is 768 px (`md`). From there to 1024 px the menu stays as icons and opens on top of the screen. Tables become lists, panels fill the screen, buttons and fields get bigger, key figures sit in a compact grid, tabs take the whole width and filters go behind a button. Above it, give secondary table columns a `from` so they hide when the table is narrow. Names and values wrap to a second line instead of being cut. Rows that slide sideways use `slide-x`, which fades the edge that has more behind it.
 
 ### Global components
 
@@ -97,6 +97,8 @@ Minimal and quiet: white surfaces, thin borders, one accent color. Color always 
 | `Drawer`, `Modal`, `Overlay` | Record details, forms and confirmations. Wrap them in `<AnimatePresence>` |
 | `DetailList`, `FigureRow`, `SectionLabel`, `Notice`, `EmptyState` | Content of detail panels, messages and empty results |
 | `Button`, `IconButton`, `Segmented` | Actions, and switching between views or filters |
+| `FilterTabs` | A filter with many options: tabs on a computer, a select on a phone |
+| `Filters` | The filter selects of a list: in the row on a computer, behind one button on a phone |
 | `Field`, `Input`, `Textarea`, `Select`, `SearchInput`, `FilterSelect`, `Switch` | Forms and filters |
 | `Badge`, `StatusBadge`, `Tag`, `Avatar`, `Tile` | Status, labels, people and things |
 | `Meter`, `ScoreBar`, `ScoreRing` | Progress and scores |

@@ -13,7 +13,7 @@ const hours = (n: number) => `${+n.toFixed(1)}h`;
 const pct = (n: number) => `${n}%`;
 const hourly = teamHourly();
 const hourlySeries = [
-  { key: 'active', name: 'Team active', color: 'var(--color-accent)' },
+  { key: 'active', name: 'Team active', color: 'var(--color-data)' },
   { key: 'crm', name: 'In CRM or phone', color: 'var(--color-series-2)', fill: false },
 ];
 

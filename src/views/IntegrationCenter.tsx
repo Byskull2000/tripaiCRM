@@ -59,7 +59,7 @@ export function IntegrationCenter() {
         <div className="min-w-50 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <CardButton onClick={() => setSelected(neo)} className="text-lg font-semibold">{neo.name}</CardButton>
-            <StatusBadge status={statusMeta[neo.status]} /><Badge tone="accent">Main CRM</Badge>
+            <StatusBadge status={statusMeta[neo.status]} /><Badge>Main CRM</Badge>
           </div>
           <p className="mt-1 max-w-[70ch] text-ink-2">TripAI sends lead data to NEO CONNECT. It does not replace it. NEO routes the leads, runs the follow-ups and tracks each customer from the first ad click to the closed deal.</p>
         </div>

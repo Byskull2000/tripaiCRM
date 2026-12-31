@@ -4,8 +4,8 @@ import { toneColor } from '../lib/tone';
 
 /** Kinds of tracked time, in the order they are stacked. */
 export const timeKinds = [
-  { key: 'productive', label: 'Productive', color: toneColor.accent },
-  { key: 'neutral', label: 'Neutral', color: 'var(--color-accent-mid)' },
+  { key: 'productive', label: 'Productive', color: toneColor.good },
+  { key: 'neutral', label: 'Neutral', color: toneColor.warn },
   { key: 'unproductive', label: 'Unproductive', color: toneColor.bad },
   { key: 'idle', label: 'Idle', color: toneColor.neutral },
 ] as const;

@@ -27,11 +27,11 @@ export function Page({ title, description, actions, children, fill }: PageProps)
 }
 
 /** Row of filters above a list. `end` is pushed to the right. */
-export function Toolbar({ children, end }: { children: ReactNode; end?: ReactNode }) {
+export function Toolbar({ children, end, endOnDesktop }: { children: ReactNode; end?: ReactNode; /** On phones a control already shows what `end` says. */ endOnDesktop?: boolean }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2 max-md:[&>[role=combobox]]:grow">
       {children}
-      {end && <div className="flex items-center gap-3 md:ml-auto">{end}</div>}
+      {end && <div className={cn('ml-auto flex items-center gap-3', endOnDesktop && 'max-md:hidden')}>{end}</div>}
     </div>
   );
 }

@@ -10,7 +10,7 @@ import { SearchInput } from '../components/ui/Field';
 import { Meter } from '../components/ui/Meter';
 import { Drawer } from '../components/ui/Overlay';
 import { Count, Page, Toolbar } from '../components/ui/Page';
-import { Segmented } from '../components/ui/Segmented';
+import { FilterTabs } from '../components/ui/FilterTabs';
 import { demoToast } from '../components/ui/toast';
 import { salespeople } from '../data/mockData';
 import type { Salesperson } from '../data/mockData';
@@ -31,10 +31,10 @@ export function SalespersonDashboard({ initialSearch = '' }: { initialSearch?: s
 
   return (
     <Page title="Salespeople" description={`${countOf('active')} of ${salespeople.length} are free to take a customer right now.`}>
-      <Toolbar end={<Count value={filtered.length} one="person" many="people" />}>
-        <Segmented label="Status" value={status} onChange={setStatus}
+      <Toolbar endOnDesktop end={<Count value={filtered.length} one="person" many="people" />}>
+        <FilterTabs shown={filtered.length} className="max-md:order-1 max-md:grow-0!" label="Status" value={status} onChange={setStatus}
           options={[{ value: 'all', label: 'All', count: salespeople.length }, ...statuses.map(s => ({ value: s, label: personStatus[s].label, count: countOf(s) }))]} />
-        <SearchInput value={search} onChange={setSearch} placeholder="Name or region" className="w-56 max-md:w-full" />
+        <SearchInput value={search} onChange={setSearch} placeholder="Name or region" className="w-56 max-md:flex-1" />
       </Toolbar>
 
       {filtered.length === 0 && <EmptyState icon={SearchX} title="Nobody matches" hint="Try another name, region or status." action={<Button onClick={() => { setSearch(''); setStatus('all'); }}>Clear filters</Button>} />}

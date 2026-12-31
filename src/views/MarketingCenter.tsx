@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CircleDollarSign, Eye, HandCoins, LayoutGrid, MousePointerClick, Pause, Play, Plus, Rocket, Settings2, Target } from 'lucide-react';
+import { CircleDollarSign, Eye, HandCoins, LayoutGrid, MousePointerClick, Pause, Play, Plus, Rocket, Settings2, Target, Megaphone } from 'lucide-react';
 import { AdPreviewCard } from '../components/AdPreviewCard';
 import { Tile } from '../components/ui/Avatar';
 import { StatusBadge } from '../components/ui/Badge';
@@ -11,6 +11,7 @@ import { FigureRow } from '../components/ui/Details';
 import { Field, Input } from '../components/ui/Field';
 import { Meter } from '../components/ui/Meter';
 import { Count, Page, Toolbar } from '../components/ui/Page';
+import { FilterTabs } from '../components/ui/FilterTabs';
 import { Segmented } from '../components/ui/Segmented';
 import { StatStrip } from '../components/ui/StatStrip';
 import { demoToast } from '../components/ui/toast';
@@ -186,8 +187,8 @@ export function MarketingCenter({ section, onSection }: { section?: string; onSe
             { label: 'Leads generated', icon: Target, value: total(campaigns, c => c.leads) },
           ]} />
           <Toolbar end={<Count value={filtered.length} one="campaign" />}>
-            <Segmented label="Platform" value={platform} onChange={setPlatform}
-              options={[{ value: 'all', label: 'All platforms' }, ...platforms.map(p => ({ value: p, label: p, icon: sourceIcon(p) }))]} />
+            <FilterTabs label="Platform" value={platform} onChange={setPlatform}
+              options={[{ value: 'all', label: 'All platforms', icon: Megaphone }, ...platforms.map(p => ({ value: p, label: p, icon: sourceIcon(p) }))]} />
           </Toolbar>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-4">
             {filtered.map(c => <CampaignCard key={c.id} campaign={c} />)}

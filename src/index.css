@@ -24,14 +24,24 @@
   --color-ink-2: #4c4c58;
   --color-ink-3: #6c6c79;
 
-  /* Accent: the brand red. Main buttons, selection, links, charts. */
+  /* Accent: the brand red. Logo, main button, selection, links and what waits for the user. Never data. */
   --color-accent: #d3202f;
   --color-accent-ink: #ad1522;
   --color-accent-soft: #fdedee;
   --color-accent-line: #f8d0d3;
-  /* Charts only: a lighter accent, and the second series. */
-  --color-accent-mid: #f0a3a9;
-  --color-series-2: #3f4a5c;
+  /* Data: bars and lines that only show an amount. */
+  --color-data: #257de0;
+  --color-data-mid: #9dc8f7;
+  /* Categories (lead source, type of car): one color per thing, the same on every screen.
+     The set is checked for color blindness; the name is always written next to it. */
+  --color-series-1: #257de0;
+  --color-series-2: #f47230;
+  --color-series-3: #00b894;
+  --color-series-4: #f2a600;
+  --color-series-5: #ee7fac;
+  --color-series-6: #008a17;
+  --color-series-7: #6a4ce2;
+  --color-series-other: #a5a5b0;
 
   /* Status: only for state, never for decoration. A red soft badge means "needs attention". */
   --color-good: #0e9f6e;
@@ -46,6 +56,9 @@
   --color-info: #2f7de1;
   --color-info-ink: #1d5cb0;
   --color-info-soft: #eaf2fd;
+  --color-progress: #7c5cd6;
+  --color-progress-ink: #5a3fb0;
+  --color-progress-soft: #f1edfc;
 
   /* Type scale */
   --text-2xs: 11px;

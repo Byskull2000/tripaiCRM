@@ -11,7 +11,7 @@ import { Card, CardHeader } from '../components/ui/Card';
 import { DetailList, EmptyState, Notice, SectionLabel } from '../components/ui/Details';
 import { SearchInput } from '../components/ui/Field';
 import { Count, Page, Toolbar } from '../components/ui/Page';
-import { Segmented } from '../components/ui/Segmented';
+import { FilterTabs } from '../components/ui/FilterTabs';
 import { activityData } from '../data/activityData';
 import type { ActivityLevel, SalespersonActivity } from '../data/activityData';
 import { personWeek } from '../data/activtrakData';
@@ -51,7 +51,7 @@ function PersonDetail({ person }: { person: SalespersonActivity }) {
           <div className="flex h-16 items-end gap-1.5">
             {week.map((d, i) => (
               <div key={i} title={`${d.day}: ${d.hours}h`} className="flex flex-1 flex-col items-center gap-1">
-                <span className="w-full max-w-6 origin-bottom animate-grow-y rounded-t-[4px] bg-accent" style={{ height: `${Math.round((d.hours / 7) * 44)}px`, animationDelay: `${i * 40}ms` }} />
+                <span className="w-full max-w-6 origin-bottom animate-grow-y rounded-t-[4px] bg-data" style={{ height: `${Math.round((d.hours / 7) * 44)}px`, animationDelay: `${i * 40}ms` }} />
                 <span className="text-2xs text-ink-3">{d.day}</span>
               </div>
             ))}
@@ -93,13 +93,13 @@ export function ActivTrak() {
         <h2 className="text-lg font-semibold">People</h2>
         <p className="text-ink-3">Open a person to see their day.</p>
       </div>
-      <Toolbar end={<Count value={filtered.length} one="person" many="people" />}>
-        <Segmented<Filter> label="Status" value={filter} onChange={setFilter} options={[
+      <Toolbar endOnDesktop end={<Count value={filtered.length} one="person" many="people" />}>
+        <FilterTabs<Filter> shown={filtered.length} className="max-md:order-1 max-md:grow-0!" label="Status" value={filter} onChange={setFilter} options={[
           { value: 'all', label: 'All', count: activityData.length },
           { value: 'alerts', label: 'Alerts', icon: TriangleAlert, count: withAlerts },
           ...levels.map(l => ({ value: l, label: activityStatus[l].label, count: countOf(l) })),
         ]} />
-        <SearchInput value={search} onChange={setSearch} placeholder="Search salesperson" className="w-56 max-md:w-full" />
+        <SearchInput value={search} onChange={setSearch} placeholder="Search salesperson" className="w-56 max-md:flex-1" />
       </Toolbar>
 
       {filtered.length === 0

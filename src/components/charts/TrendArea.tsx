@@ -23,8 +23,8 @@ export function TrendArea<T extends object>({ data, x, series, format, domain, h
         <defs>
           {series.map(s => (
             <linearGradient key={s.key} id={`${id}-${s.key}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={s.color ?? 'var(--color-accent)'} stopOpacity={0.16} />
-              <stop offset="100%" stopColor={s.color ?? 'var(--color-accent)'} stopOpacity={0} />
+              <stop offset="0%" stopColor={s.color ?? 'var(--color-data)'} stopOpacity={0.16} />
+              <stop offset="100%" stopColor={s.color ?? 'var(--color-data)'} stopOpacity={0} />
             </linearGradient>
           ))}
         </defs>
@@ -33,7 +33,7 @@ export function TrendArea<T extends object>({ data, x, series, format, domain, h
         <YAxis {...axis} domain={domain} tickFormatter={format} width={48} tickCount={5} />
         <Tooltip content={<ChartTooltip format={format} />} cursor={cursor} />
         {series.map(s => (
-          <Area key={s.key} type="monotone" dataKey={s.key} name={s.name} stroke={s.color ?? 'var(--color-accent)'} strokeWidth={2} strokeLinecap="round"
+          <Area key={s.key} type="monotone" dataKey={s.key} name={s.name} stroke={s.color ?? 'var(--color-data)'} strokeWidth={2} strokeLinecap="round"
             fill={s.fill === false ? 'none' : `url(#${id}-${s.key})`} activeDot={{ r: 4.5, stroke: '#fff', strokeWidth: 2 }} animationDuration={900} />
         ))}
       </AreaChart>

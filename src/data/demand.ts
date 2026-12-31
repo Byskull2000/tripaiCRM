@@ -1,4 +1,5 @@
 // What customers ask for against what is on the lot: what to buy, what to offer and what to stop buying.
+import { Ban, CircleCheck, Megaphone, ShoppingCart } from 'lucide-react';
 import type { StatusMeta } from '../lib/status';
 import { AGING_DAYS, openLeads } from './insights';
 import { vehicles } from './mockData';
@@ -7,10 +8,10 @@ import type { Lead, Vehicle } from './mockData';
 export type DemandAdvice = 'buy' | 'offer' | 'enough' | 'stop';
 
 export const demandAdvice: Record<DemandAdvice, StatusMeta> = {
-  buy: { label: 'Buy more', tone: 'accent' },
-  offer: { label: 'Offer what you have', tone: 'warn' },
-  enough: { label: 'Enough', tone: 'good' },
-  stop: { label: 'Stop buying', tone: 'neutral' },
+  buy: { label: 'Buy more', tone: 'info', icon: ShoppingCart },
+  offer: { label: 'Offer what you have', tone: 'warn', icon: Megaphone },
+  enough: { label: 'Enough', tone: 'good', icon: CircleCheck },
+  stop: { label: 'Stop buying', tone: 'neutral', icon: Ban },
 };
 
 /** From this many cars per interested customer, there is no need to buy more. */

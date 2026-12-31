@@ -6,6 +6,7 @@ import { Badge, StatusBadge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card, CardHeader } from '../components/ui/Card';
 import { DetailList, EmptyState, FigureRow, SectionLabel } from '../components/ui/Details';
+import { Filters } from '../components/ui/Filters';
 import { FilterSelect } from '../components/ui/Field';
 import { Drawer } from '../components/ui/Overlay';
 import { Count, Page, Toolbar } from '../components/ui/Page';
@@ -75,7 +76,7 @@ function MonthGrid({ rows, day, onPick }: { rows: Appointment[]; day: string; on
                 date === day ? 'bg-ink text-white' : count ? 'bg-panel hover:bg-sunken' : 'text-ink-3 hover:bg-panel',
                 date === today && date !== day && 'font-semibold ring-1 ring-accent ring-inset')}>
               {i + 1}
-              <span className="flex h-1 gap-0.5">{Array.from({ length: Math.min(count, 4) }, (_, k) => <span key={k} className={cn('size-1 rounded-full', date === day ? 'bg-white' : 'bg-accent')} />)}</span>
+              <span className="flex h-1 gap-0.5">{Array.from({ length: Math.min(count, 4) }, (_, k) => <span key={k} className={cn('size-1 rounded-full', date === day ? 'bg-white' : 'bg-data')} />)}</span>
             </button>
           );
         })}
@@ -113,9 +114,13 @@ export function Appointments() {
       ]} />
 
       <Toolbar end={<Count value={filtered.length} one="appointment" />}>
-        <Segmented label="View" value={view} onChange={setView} options={[{ value: 'list', label: 'Agenda', icon: List }, { value: 'calendar', label: 'Calendar', icon: CalendarDays }]} />
-        <FilterSelect label="Type" icon={Shapes} value={type} onChange={setType} options={[{ value: 'all', label: 'All' }, ...types.map(t => ({ value: t, label: appointmentType[t] }))]} />
-        <FilterSelect label="Status" icon={CircleDot} value={status} onChange={setStatus} options={[{ value: 'all', label: 'All' }, ...statuses.map(s => ({ value: s, label: appointmentStatus[s].label }))]} />
+        <Segmented label="View" className="max-md:flex-1" value={view} onChange={setView} options={[{ value: 'list', label: 'Agenda', icon: List }, { value: 'calendar', label: 'Calendar', icon: CalendarDays }]} />
+        <Filters results={`${filtered.length} ${filtered.length === 1 ? 'appointment' : 'appointments'}`}
+          active={[type, status].filter(v => v !== 'all').length}
+          onClear={() => { setType('all'); setStatus('all'); }}>
+          <FilterSelect label="Type" icon={Shapes} value={type} onChange={setType} options={[{ value: 'all', label: 'All' }, ...types.map(t => ({ value: t, label: appointmentType[t] }))]} />
+          <FilterSelect label="Status" icon={CircleDot} value={status} onChange={setStatus} options={[{ value: 'all', label: 'All' }, ...statuses.map(s => ({ value: s, label: appointmentStatus[s].label }))]} />
+        </Filters>
       </Toolbar>
 
       {view === 'list' && (
@@ -172,7 +177,7 @@ export function Appointments() {
               <SectionLabel>Notes</SectionLabel>
               <p className="text-ink-2">{selected.notes}</p>
             </div>
-            {daysSince(selected.date) === 0 && <Badge tone="accent">Happening today</Badge>}
+            {daysSince(selected.date) === 0 && <Badge tone="info">Happening today</Badge>}
           </Drawer>
         )}
       </AnimatePresence>

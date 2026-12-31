@@ -9,6 +9,7 @@ import { Card, CardButton } from '../components/ui/Card';
 import { DataTable } from '../components/ui/DataTable';
 import type { Column } from '../components/ui/DataTable';
 import { EmptyState } from '../components/ui/Details';
+import { Filters } from '../components/ui/Filters';
 import { FilterSelect, SearchInput } from '../components/ui/Field';
 import { Count, Page, Toolbar } from '../components/ui/Page';
 import { Pagination } from '../components/ui/Pagination';
@@ -84,17 +85,21 @@ function StockTab({ initialSearch, onSelect }: { initialSearch: string; onSelect
       <StatStrip stats={[
         { label: 'Total', value: vehicles.length, icon: CarFront, onClick: () => filter(setStatus)('all') },
         ...statuses.map(s => ({
-          label: vehicleStatus[s].label, tone: vehicleStatus[s].tone, value: countOf(s),
+          label: vehicleStatus[s].label, tone: vehicleStatus[s].tone, icon: vehicleStatus[s].icon, value: countOf(s),
           selected: status === s, onClick: () => filter(setStatus)(status === s ? 'all' : s),
         })),
       ]} />
 
       <Toolbar end={<Count value={filtered.length} one="vehicle" />}>
-        <Segmented label="View" value={view} onChange={setView} options={[{ value: 'grid', label: 'Grid', icon: LayoutGrid }, { value: 'list', label: 'List', icon: Rows3 }]} />
-        <SearchInput value={search} onChange={filter(setSearch)} placeholder="Make, model, color or VIN" className="w-60 max-md:w-full" />
-        <FilterSelect label="Category" icon={Shapes} value={category} onChange={filter(setCategory)} options={categories.map(c => ({ value: c, label: c === 'all' ? 'All' : c }))} />
-        <FilterSelect label="Status" icon={CircleDot} value={status} onChange={filter(setStatus)} options={[{ value: 'all', label: 'All' }, ...statuses.map(s => ({ value: s, label: vehicleStatus[s].label }))]} />
-        <FilterSelect label="Time on lot" icon={Hourglass} value={aging} onChange={filter(setAging)} options={[{ value: 'all', label: 'Any' }, { value: 'aging', label: `Over ${AGING_DAYS} days` }]} />
+        <Segmented label="View" className="max-md:min-w-40 max-md:flex-1" value={view} onChange={setView} options={[{ value: 'grid', label: 'Grid', icon: LayoutGrid }, { value: 'list', label: 'List', icon: Rows3 }]} />
+        <SearchInput value={search} onChange={filter(setSearch)} placeholder="Make, model, color or VIN" className="w-60 max-md:-order-1 max-md:w-auto max-md:grow max-md:basis-[calc(100%-9rem)]" />
+        <Filters className="max-md:-order-1" results={`${filtered.length} ${filtered.length === 1 ? 'vehicle' : 'vehicles'}`}
+          active={[category, status, aging].filter(v => v !== 'all').length}
+          onClear={() => { setCategory('all'); setStatus('all'); setAging('all'); setPage(1); }}>
+          <FilterSelect label="Category" icon={Shapes} value={category} onChange={filter(setCategory)} options={categories.map(c => ({ value: c, label: c === 'all' ? 'All' : c }))} />
+          <FilterSelect label="Status" icon={CircleDot} value={status} onChange={filter(setStatus)} options={[{ value: 'all', label: 'All' }, ...statuses.map(s => ({ value: s, label: vehicleStatus[s].label }))]} />
+          <FilterSelect label="Time on lot" icon={Hourglass} value={aging} onChange={filter(setAging)} options={[{ value: 'all', label: 'Any' }, { value: 'aging', label: `Over ${AGING_DAYS} days` }]} />
+        </Filters>
       </Toolbar>
 
       {filtered.length === 0 && <EmptyState icon={SearchX} title="No vehicles match" hint="Try another search or remove a filter." action={<Button onClick={clear}>Clear filters</Button>} />}

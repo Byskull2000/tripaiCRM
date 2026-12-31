@@ -102,7 +102,7 @@ export function InventoryDemand() {
   return (
     <>
       <StatStrip stats={advices.map(a => ({
-        label: demandAdvice[a].label, tone: demandAdvice[a].tone, value: withAdvice(a).length, hint: 'models',
+        label: demandAdvice[a].label, tone: demandAdvice[a].tone, icon: demandAdvice[a].icon, value: withAdvice(a).length, hint: 'models',
         selected: advice === a, onClick: () => setAdvice(advice === a ? 'all' : a),
       }))} />
       {bestListings.length > 0 && (

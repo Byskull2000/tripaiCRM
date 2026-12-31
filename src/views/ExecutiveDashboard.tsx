@@ -20,6 +20,7 @@ import { Page } from '../components/ui/Page';
 import { Delta, StatStrip } from '../components/ui/StatStrip';
 import { adQueue, adTotal, atRisk, growth, healthMeta, openLeads, pipelineHealth, pipelineValue, RISK_DAYS } from '../data/insights';
 import { inventoryByCategory, kpiData, leadSourceData, leads, monthlySalesData, salespeople } from '../data/mockData';
+import { sourceMeta, vehicleCategoryMeta } from '../lib/icons';
 import type { Lead } from '../data/mockData';
 import { profitSummary } from '../data/profit';
 import { valueOf } from '../data/round';
@@ -128,11 +129,11 @@ export function ExecutiveDashboard({ onNavigate }: { onNavigate: (view: View, se
       <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
         <Card>
           <CardHeader title="Monthly revenue" subtitle="Last 12 months" action={<Delta value={growth.revenue} />} />
-          <TrendArea data={monthlySalesData} x="month" format={compactMoney} height={250} series={[{ key: 'revenue', name: 'Revenue' }]} />
+          <TrendArea data={monthlySalesData} x="month" format={compactMoney} height={290} series={[{ key: 'revenue', name: 'Revenue' }]} />
         </Card>
         <Card>
           <CardHeader title="Lead sources" subtitle={`Share of ${leads.length} leads`} />
-          <RankBars items={leadSourceData.map(s => ({ label: s.name, value: s.value, display: `${s.value}%` }))} />
+          <RankBars dense items={leadSourceData.map(s => ({ label: s.name, value: s.value, display: `${s.value}%`, ...sourceMeta(s.name) }))} />
         </Card>
       </div>
 
@@ -143,7 +144,7 @@ export function ExecutiveDashboard({ onNavigate }: { onNavigate: (view: View, se
         </Card>
         <Card>
           <CardHeader icon={CarFront} title="Inventory by category" subtitle={`${kpiData.inventoryCount} vehicles`} action={viewAll('inventory')} />
-          <RankBars items={inventoryByCategory.map(c => ({ label: c.category, value: c.count }))} />
+          <RankBars items={inventoryByCategory.map(c => ({ label: c.category, value: c.count, ...vehicleCategoryMeta(c.category) }))} />
         </Card>
       </div>
 

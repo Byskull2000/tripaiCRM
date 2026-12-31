@@ -50,7 +50,7 @@ export function VehicleDrawer({ vehicle: v, onClose }: { vehicle: Vehicle; onClo
             {options.map(o => (
               <li key={o.action} className="flex items-center gap-3 px-3.5 py-2.5">
                 <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-center gap-2 font-medium">{o.label}{o.action === m.action && <Badge tone="accent">Better option</Badge>}</span>
+                  <span className="flex flex-wrap items-center gap-2 font-medium">{o.label}{o.action === m.action && <Badge tone="good">Better option</Badge>}</span>
                   <span className="block text-xs text-ink-3">{o.hint}</span>
                 </span>
                 <Profit value={o.value} />

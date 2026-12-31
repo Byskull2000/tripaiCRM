@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { createElement, useMemo, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { Columns3, HeartPulse, ListFilter, Mail, Megaphone, MessageSquare, Phone, Plus, Rows3, SearchX } from 'lucide-react';
 import { LeadDrawer } from '../components/LeadDrawer';
@@ -9,6 +9,7 @@ import { Card, CardButton } from '../components/ui/Card';
 import { DataTable } from '../components/ui/DataTable';
 import type { Column } from '../components/ui/DataTable';
 import { EmptyState } from '../components/ui/Details';
+import { Filters } from '../components/ui/Filters';
 import { FilterSelect, SearchInput } from '../components/ui/Field';
 import { Count, Page, Toolbar } from '../components/ui/Page';
 import { Pagination } from '../components/ui/Pagination';
@@ -22,7 +23,7 @@ import type { Lead } from '../data/mockData';
 import { compactMoney } from '../lib/format';
 import { cn } from '../lib/cn';
 import { leadStages, leadStatus } from '../lib/status';
-import { toneFill } from '../lib/tone';
+import { toneText } from '../lib/tone';
 
 const PAGE_SIZE = 15;
 /** Cards shown per board column before the "more" button. */
@@ -76,20 +77,25 @@ export function LeadsFollowups({ initialSearch = '' }: { initialSearch?: string 
       <StatStrip stats={leadStages.map(s => ({
         label: leadStatus[s].label,
         tone: leadStatus[s].tone,
+        icon: leadStatus[s].icon,
         value: leads.filter(l => l.status === s).length,
         selected: stage === s,
         onClick: () => filter(setStage)(stage === s ? 'all' : s),
       }))} />
 
       <Toolbar end={<Count value={filtered.length} one="lead" />}>
-        <Segmented label="View" value={view} onChange={setView} options={[{ value: 'table', label: 'Table', icon: Rows3 }, { value: 'board', label: 'Board', icon: Columns3 }]} />
-        <SearchInput value={search} onChange={filter(setSearch)} placeholder="Search leads" className="w-56 max-md:w-full" />
-        <FilterSelect label="Health" icon={HeartPulse} value={health} onChange={filter(setHealth)}
-          options={[{ value: 'all', label: 'All' }, ...(Object.keys(healthMeta) as Health[]).map(h => ({ value: h, label: healthMeta[h].label }))]} />
-        <FilterSelect label="Stage" icon={ListFilter} value={stage} onChange={filter(setStage)}
-          options={[{ value: 'all', label: 'All' }, ...leadStages.map(s => ({ value: s, label: leadStatus[s].label }))]} />
-        <FilterSelect label="Source" icon={Megaphone} value={source} onChange={filter(setSource)}
-          options={sources.map(s => ({ value: s, label: s === 'all' ? 'All' : s }))} />
+        <Segmented label="View" className="max-md:min-w-40 max-md:flex-1" value={view} onChange={setView} options={[{ value: 'table', label: 'Table', icon: Rows3 }, { value: 'board', label: 'Board', icon: Columns3 }]} />
+        <SearchInput value={search} onChange={filter(setSearch)} placeholder="Search leads" className="w-56 max-md:-order-1 max-md:w-auto max-md:grow max-md:basis-[calc(100%-9rem)]" />
+        <Filters className="max-md:-order-1" results={`${filtered.length} ${filtered.length === 1 ? 'lead' : 'leads'}`}
+          active={[health, stage, source].filter(v => v !== 'all').length}
+          onClear={() => { setHealth('all'); setStage('all'); setSource('all'); setPage(1); }}>
+          <FilterSelect label="Health" icon={HeartPulse} value={health} onChange={filter(setHealth)}
+            options={[{ value: 'all', label: 'All' }, ...(Object.keys(healthMeta) as Health[]).map(h => ({ value: h, label: healthMeta[h].label }))]} />
+          <FilterSelect label="Stage" icon={ListFilter} value={stage} onChange={filter(setStage)}
+            options={[{ value: 'all', label: 'All' }, ...leadStages.map(s => ({ value: s, label: leadStatus[s].label }))]} />
+          <FilterSelect label="Source" icon={Megaphone} value={source} onChange={filter(setSource)}
+            options={sources.map(s => ({ value: s, label: s === 'all' ? 'All' : s }))} />
+        </Filters>
       </Toolbar>
 
       {filtered.length === 0 && <EmptyState icon={SearchX} title="No leads match" hint="Try another name or remove a filter." action={<Button onClick={clear}>Clear filters</Button>} />}
@@ -110,7 +116,7 @@ export function LeadsFollowups({ initialSearch = '' }: { initialSearch?: string 
             return (
               <section key={s} aria-label={leadStatus[s].label} className="flex min-w-62 flex-1 snap-start flex-col rounded-card bg-panel p-2">
                 <header className="flex items-center gap-2 px-2 pt-1 pb-2.5">
-                  <span className={cn('h-3.5 w-0.75 rounded-full', toneFill[leadStatus[s].tone])} />
+                  {createElement(leadStatus[s].icon!, { className: cn('size-4 shrink-0', toneText[leadStatus[s].tone]) })}
                   <h2 className="font-medium">{leadStatus[s].label}</h2>
                   <span className="rounded-md bg-white px-1.5 text-2xs text-ink-2 ring-1 ring-line">{rows.length}</span>
                   <span className="ml-auto text-xs text-ink-3">{compactMoney(rows.reduce((sum, l) => sum + l.budget, 0))}</span>

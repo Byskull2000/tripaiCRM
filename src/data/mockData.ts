@@ -390,15 +390,11 @@ export const monthlySalesData = Array.from({ length: 12 }, (_, k) => {
   return { month: monthNames[d.getMonth()], sales, revenue: sales * kpiData.avgDealValue };
 });
 
-/** Share of leads by source (top 5 sources, the rest grouped as Other), in percent. */
+/** Share of leads per source, largest first. */
 export const leadSourceData = (() => {
   const counts = new Map<string, number>();
   for (const l of leads) counts.set(l.source, (counts.get(l.source) ?? 0) + 1);
-  const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
-  const top = sorted.slice(0, 5);
-  const other = sum(sorted.slice(5).map(([, n]) => n));
-  const rows = [...top, ...(other ? [['Other', other] as [string, number]] : [])];
-  return rows.map(([name, n]) => ({ name, value: Math.round((n / leads.length) * 100) }));
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([name, n]) => ({ name, value: Math.round((n / leads.length) * 100) }));
 })();
 
 /** Vehicle count per category, largest first. */

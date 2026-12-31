@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { TrendingDown, TrendingUp } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/cn';
-import { toneFill } from '../../lib/tone';
+import { toneText } from '../../lib/tone';
 import type { Tone } from '../../lib/tone';
 import { AnimatedNumber } from './AnimatedNumber';
 import { Badge } from './Badge';
@@ -14,7 +14,7 @@ export interface Stat {
   format?: (n: number) => string;
   hint?: ReactNode;
   icon?: LucideIcon;
-  /** Adds a status dot next to the label. */
+  /** Colors the icon, for figures that are a status. */
   tone?: Tone;
   /** Change against last month, in percent. */
   delta?: number;
@@ -30,7 +30,7 @@ export function Delta({ value }: { value: number }) {
 const columns: Record<number, string> = {
   3: 'grid-cols-3',
   4: 'grid-cols-2 @xl:grid-cols-4',
-  5: 'grid-cols-2 @xl:grid-cols-5',
+  5: 'grid-cols-3 @xl:grid-cols-5',
   6: 'grid-cols-3 @4xl:grid-cols-6',
   8: 'grid-cols-2 @xl:grid-cols-4',
 };
@@ -45,12 +45,11 @@ export function StatStrip({ stats }: { stats: Stat[] }) {
           const body = (
             <>
               <span className="flex items-center gap-1.5 text-xs text-ink-3">
-                {s.tone && <span className={cn('size-1.5 shrink-0 rounded-full', s.tone === 'neutral' ? 'bg-ink-3' : toneFill[s.tone])} />}
-                {Icon && <Icon className="size-3.5 shrink-0 @max-xs:hidden" />}
+                {Icon && <Icon className={cn('size-3.5 shrink-0', s.tone && toneText[s.tone])} />}
                 <span>{s.label}</span>
               </span>
               <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="text-2xl font-semibold tracking-[-0.03em]">
+                <span className="text-2xl font-semibold tracking-[-0.03em] max-md:text-xl">
                   {typeof s.value === 'number' ? <AnimatedNumber value={s.value} format={s.format} /> : s.value}
                 </span>
                 {s.delta !== undefined && <Delta value={s.delta} />}
@@ -58,7 +57,7 @@ export function StatStrip({ stats }: { stats: Stat[] }) {
               {s.hint && <span className="mt-0.5 block text-xs text-ink-3">{s.hint}</span>}
             </>
           );
-          const cell = 'min-w-0 px-5 py-4 text-left @max-3xl:px-4 @max-md:px-3.5 @max-xl:last:odd:col-span-2';
+          const cell = 'min-w-0 px-5 py-4 text-left max-md:py-3 @max-3xl:px-4 @max-md:px-3 @max-xl:last:odd:col-span-2';
           return s.onClick
             ? <button key={s.label} type="button" onClick={s.onClick} aria-pressed={s.selected} className={cn(cell, 'transition-colors focus-visible:-outline-offset-2', s.selected ? 'bg-accent-soft' : 'bg-white hover:bg-panel')}>{body}</button>
             : <div key={s.label} className={cn(cell, 'bg-white')}>{body}</div>;

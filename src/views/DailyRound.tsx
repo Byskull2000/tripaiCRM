@@ -28,7 +28,7 @@ const kindMeta: Record<DecisionKind, StatusMeta> = {
   reply: { label: 'Waiting for a reply', tone: 'bad' },
   lead: { label: 'Lead at risk', tone: 'bad' },
   car: { label: 'Aging car', tone: 'warn' },
-  buy: { label: 'Car to buy', tone: 'accent' },
+  buy: { label: 'Car to buy', tone: 'info' },
   ad: { label: 'Ad to approve', tone: 'accent' },
 };
 
@@ -40,8 +40,8 @@ function RoundProgress({ answers, currentId }: { answers: Readonly<Record<string
   return (
     <div role="progressbar" aria-label="Progress of the round" aria-valuemin={0} aria-valuemax={decisions.length} aria-valuenow={decided} className="flex gap-1">
       {decisions.map(d => (
-        <span key={d.id} className={cn('h-1 flex-1 overflow-hidden rounded-full', d.id === currentId ? 'bg-accent-mid' : 'bg-line-strong')}>
-          <span className={cn('block h-full origin-left rounded-full transition-transform duration-500 ease-soft', answers[d.id] ? 'scale-x-100' : 'scale-x-0', answers[d.id] === 'later' ? 'bg-warn' : 'bg-accent')} />
+        <span key={d.id} className={cn('h-1 flex-1 overflow-hidden rounded-full', d.id === currentId ? 'bg-data-mid' : 'bg-line-strong')}>
+          <span className={cn('block h-full origin-left rounded-full transition-transform duration-500 ease-soft', answers[d.id] ? 'scale-x-100' : 'scale-x-0', answers[d.id] === 'later' ? 'bg-warn' : 'bg-data')} />
         </span>
       ))}
     </div>
