@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { CarFront, CircleDollarSign, Hourglass, Wallet } from 'lucide-react';
 import { Tile } from '../components/ui/Avatar';
 import { StatusBadge } from '../components/ui/Badge';
@@ -14,6 +13,7 @@ import type { Vehicle } from '../data/mockData';
 import { carAction, HOLDING_PER_DAY, profitSummary, stockMoney } from '../data/profit';
 import type { CarAction, StockRow } from '../data/profit';
 import { compactMoney, money } from '../lib/format';
+import { useUrlPage, useUrlState } from '../lib/history';
 
 const PAGE_SIZE = 20;
 const actions = Object.keys(carAction) as CarAction[];
@@ -42,9 +42,11 @@ const columns: Column<StockRow>[] = [
 
 /** What each car for sale really leaves, the worst ones first. */
 export function InventoryProfit({ onSelect }: { onSelect: (vehicle: Vehicle) => void }) {
-  const [action, setAction] = useState<CarAction | 'all'>('all');
-  const [page, setPage] = useState(1);
+  const [action, setAction] = useUrlState<CarAction | 'all'>('action', 'all', ['all', ...actions]);
+  const [asked, setPage] = useUrlPage();
   const rows = stockMoney.filter(r => action === 'all' || r.action === action);
+  // A typed address may ask for a page past the end.
+  const page = Math.min(asked, Math.max(1, Math.ceil(rows.length / PAGE_SIZE)));
 
   return (
     <>

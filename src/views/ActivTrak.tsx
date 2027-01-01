@@ -10,12 +10,13 @@ import { Button } from '../components/ui/Button';
 import { Card, CardHeader } from '../components/ui/Card';
 import { DetailList, EmptyState, Notice, SectionLabel } from '../components/ui/Details';
 import { SearchInput } from '../components/ui/Field';
-import { Count, Page, Toolbar } from '../components/ui/Page';
+import { Count, Page, SummaryLink, Toolbar } from '../components/ui/Page';
 import { FilterTabs } from '../components/ui/FilterTabs';
 import { activityData } from '../data/activityData';
 import type { ActivityLevel, SalespersonActivity } from '../data/activityData';
 import { personWeek } from '../data/activtrakData';
 import { cn } from '../lib/cn';
+import { useUrlState } from '../lib/history';
 
 type Filter = 'all' | 'alerts' | ActivityLevel;
 const levels = Object.keys(activityStatus) as ActivityLevel[];
@@ -63,8 +64,8 @@ function PersonDetail({ person }: { person: SalespersonActivity }) {
 }
 
 export function ActivTrak() {
-  const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<Filter>('all');
+  const [search, setSearch] = useUrlState<string>('q', '');
+  const [filter, setFilter] = useUrlState<Filter>('status', 'all', ['all', 'alerts', ...levels]);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -79,7 +80,7 @@ export function ActivTrak() {
   return (
     <Page
       title="Activity"
-      description={`${countOf('productive')} of ${activityData.length} people are in work apps right now. ${withAlerts} have an alert.`}
+      description={<>{countOf('productive')} of {activityData.length} people are in work apps right now. <SummaryLink to={{ view: 'activtrak', query: { status: 'alerts' } }} scrollTo="people">{withAlerts} have an alert</SummaryLink>.</>}
       actions={<><Badge tone="good">ActivTrak connected</Badge><Button icon={RefreshCw} loading={syncing} onClick={sync}>{syncing ? 'Syncing' : 'Refresh'}</Button></>}
     >
       <Card>
@@ -90,7 +91,7 @@ export function ActivTrak() {
       <ActivTrakDaily />
 
       <div>
-        <h2 className="text-lg font-semibold">People</h2>
+        <h2 id="people" className="scroll-mt-4 text-lg font-semibold">People</h2>
         <p className="text-ink-3">Open a person to see their day.</p>
       </div>
       <Toolbar endOnDesktop end={<Count value={filtered.length} one="person" many="people" />}>

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { CircleDollarSign, Eye, HandCoins, LayoutGrid, MousePointerClick, Pause, Play, Plus, Rocket, Settings2, Target, Megaphone } from 'lucide-react';
 import { AdPreviewCard } from '../components/AdPreviewCard';
 import { Tile } from '../components/ui/Avatar';
@@ -24,6 +23,7 @@ import { FacebookLogo } from '../lib/brandIcons';
 import { sourceIcon } from '../lib/icons';
 import type { StatusMeta } from '../lib/status';
 import { MarketingProfit } from './MarketingProfit';
+import { useUrlState } from '../lib/history';
 
 const statusMeta: Record<Campaign['status'], StatusMeta> = {
   active: { label: 'Active', tone: 'good' },
@@ -162,7 +162,7 @@ type Tab = (typeof tabs)[number];
 
 export function MarketingCenter({ section, onSection }: { section?: string; onSection: (tab: Tab) => void }) {
   const tab = tabs.find(t => t === section) ?? 'campaigns';
-  const [platform, setPlatform] = useState('all');
+  const [platform, setPlatform] = useUrlState<string>('platform', 'all', ['all', ...platforms]);
   const filtered = campaigns.filter(c => platform === 'all' || c.platform === platform);
 
   return (

@@ -1,5 +1,8 @@
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { cn } from '../../lib/cn';
+import { pushPath } from '../../lib/history';
+import { homeView, routePath } from '../navigation';
+import type { Route } from '../navigation';
 
 interface PageProps {
   title: ReactNode;
@@ -39,4 +42,24 @@ export function Toolbar({ children, end, endOnDesktop }: { children: ReactNode; 
 /** "128 leads", "1 lead". Pass `many` when the plural is not just an added "s". */
 export function Count({ value, one, many = `${one}s` }: { value: number; one: string; many?: string }) {
   return <span className="text-xs whitespace-nowrap text-ink-3 tabular-nums">{value} {value === 1 ? one : many}</span>;
+}
+
+/**
+ * A figure in the summary of a screen that leads to what it counts. It is a real link, so it also
+ * opens in another tab. `scrollTo` is the id of a list further down the screen.
+ */
+export function SummaryLink({ to, scrollTo, children }: { to: Route; scrollTo?: string; children: ReactNode }) {
+  const path = routePath(to);
+  const open = (e: MouseEvent) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    pushPath(path, homeView);
+    // After the screen shows the filtered list.
+    if (scrollTo) requestAnimationFrame(() => document.getElementById(scrollTo)?.scrollIntoView({ behavior: 'smooth' }));
+  };
+  return (
+    <a href={`#/${path}`} onClick={open} className="font-medium text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-ink">
+      {children}
+    </a>
+  );
 }

@@ -26,7 +26,7 @@ import { TeamPerformance } from './views/TeamPerformance';
 import { UserManagement } from './views/UserManagement';
 import { VehicleInventory } from './views/VehicleInventory';
 import { messages } from './data/mockData';
-import { pushPath, useHashPath } from './lib/history';
+import { pushPath, useHashPath, useScrollMemory } from './lib/history';
 import { useMediaQuery } from './lib/useMediaQuery';
 
 const unreadCount = messages.filter(m => !m.read).length;
@@ -51,6 +51,7 @@ function App() {
     pushPath(routePath({ view, param }), homeView);
   };
   const openSection = (section: string) => navigate(activeView, section);
+  const scrollMemory = useScrollMemory(`${activeView}/${query ?? ''}`);
 
   useEffect(() => { document.title = `${navItem(activeView).label} · TripAI`; }, [activeView]);
 
@@ -103,7 +104,7 @@ function App() {
             onNavigate={navigate}
           />
           {/* The key remounts the screen, so it plays its entrance and starts scrolled to the top. Tabs keep it. */}
-          <main key={`${activeView}:${isSection(activeView, query) ? '' : query ?? ''}`} className="min-h-0 flex-1 overflow-y-auto">
+          <main key={`${activeView}:${isSection(activeView, query) ? '' : query ?? ''}`} className="min-h-0 flex-1 overflow-y-auto" {...scrollMemory}>
             <div className="mx-auto max-w-360 p-6 max-md:p-4">
               <ErrorBoundary onReset={() => navigate(homeView)}>{renderView()}</ErrorBoundary>
             </div>

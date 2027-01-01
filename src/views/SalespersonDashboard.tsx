@@ -9,28 +9,29 @@ import { DetailList, EmptyState, FigureRow, SectionLabel } from '../components/u
 import { SearchInput } from '../components/ui/Field';
 import { Meter } from '../components/ui/Meter';
 import { Drawer } from '../components/ui/Overlay';
-import { Count, Page, Toolbar } from '../components/ui/Page';
+import { Count, Page, SummaryLink, Toolbar } from '../components/ui/Page';
 import { FilterTabs } from '../components/ui/FilterTabs';
 import { demoToast } from '../components/ui/toast';
 import { salespeople } from '../data/mockData';
 import type { Salesperson } from '../data/mockData';
 import { compactMoney, money } from '../lib/format';
 import { personStatus } from '../lib/status';
+import { useUrlState } from '../lib/history';
 
 const statuses = Object.keys(personStatus) as Salesperson['status'][];
 const countOf = (s: Salesperson['status']) => salespeople.filter(p => p.status === s).length;
 const bestUnits = Math.max(1, ...salespeople.map(s => s.salesMTD));
 
 export function SalespersonDashboard({ initialSearch = '' }: { initialSearch?: string }) {
-  const [search, setSearch] = useState(initialSearch);
-  const [status, setStatus] = useState<Salesperson['status'] | 'all'>('all');
+  const [search, setSearch] = useUrlState<string>('q', initialSearch);
+  const [status, setStatus] = useUrlState<Salesperson['status'] | 'all'>('status', 'all', ['all', ...statuses]);
   const [selected, setSelected] = useState<Salesperson | null>(null);
 
   const q = search.trim().toLowerCase();
   const filtered = salespeople.filter(p => (status === 'all' || p.status === status) && `${p.name} ${p.region}`.toLowerCase().includes(q));
 
   return (
-    <Page title="Salespeople" description={`${countOf('active')} of ${salespeople.length} are free to take a customer right now.`}>
+    <Page title="Salespeople" description={<><SummaryLink to={{ view: 'salesperson', query: { status: 'active' } }}>{countOf('active')} of {salespeople.length} are free</SummaryLink> to take a customer right now.</>}>
       <Toolbar endOnDesktop end={<Count value={filtered.length} one="person" many="people" />}>
         <FilterTabs shown={filtered.length} className="max-md:order-1 max-md:grow-0!" label="Status" value={status} onChange={setStatus}
           options={[{ value: 'all', label: 'All', count: salespeople.length }, ...statuses.map(s => ({ value: s, label: personStatus[s].label, count: countOf(s) }))]} />

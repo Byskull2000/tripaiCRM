@@ -9,7 +9,7 @@ import { DetailList, EmptyState, FigureRow, SectionLabel } from '../components/u
 import { Filters } from '../components/ui/Filters';
 import { FilterSelect } from '../components/ui/Field';
 import { Drawer } from '../components/ui/Overlay';
-import { Count, Page, Toolbar } from '../components/ui/Page';
+import { Count, Page, SummaryLink, Toolbar } from '../components/ui/Page';
 import { Segmented } from '../components/ui/Segmented';
 import { StatStrip } from '../components/ui/StatStrip';
 import { demoToast } from '../components/ui/toast';
@@ -19,6 +19,7 @@ import { cn } from '../lib/cn';
 import { dayLabel, daysSince } from '../lib/format';
 import { appointmentIcon } from '../lib/icons';
 import { appointmentStatus, appointmentType } from '../lib/status';
+import { useUrlState } from '../lib/history';
 
 const types = Object.keys(appointmentType) as Appointment['type'][];
 const statuses = Object.keys(appointmentStatus) as Appointment['status'][];
@@ -86,10 +87,10 @@ function MonthGrid({ rows, day, onPick }: { rows: Appointment[]; day: string; on
 }
 
 export function Appointments() {
-  const [view, setView] = useState<'list' | 'calendar'>('list');
-  const [type, setType] = useState<Appointment['type'] | 'all'>('all');
-  const [status, setStatus] = useState<Appointment['status'] | 'all'>('all');
-  const [day, setDay] = useState(() => localDate());
+  const [view, setView] = useUrlState<'list' | 'calendar'>('view', 'list', ['list', 'calendar']);
+  const [type, setType] = useUrlState<Appointment['type'] | 'all'>('type', 'all', ['all', ...types]);
+  const [status, setStatus] = useUrlState<Appointment['status'] | 'all'>('status', 'all', ['all', ...statuses]);
+  const [day, setDay] = useUrlState<string>('day', localDate());
   const [selected, setSelected] = useState<Appointment | null>(null);
 
   const filtered = sorted.filter(a => (type === 'all' || a.type === type) && (status === 'all' || a.status === status));
@@ -103,7 +104,7 @@ export function Appointments() {
   return (
     <Page
       title="Appointments"
-      description={`${today.length} today. ${pendingToday ? `${pendingToday} still ${pendingToday === 1 ? 'needs' : 'need'} to be confirmed.` : 'All confirmed.'}`}
+      description={<>{today.length} today. {pendingToday ? <><SummaryLink to={{ view: 'appointments', query: { status: 'pending' } }}>{pendingToday} still {pendingToday === 1 ? 'needs' : 'need'} to be confirmed</SummaryLink>.</> : 'All confirmed.'}</>}
       actions={<Button variant="primary" icon={Plus} onClick={() => demoToast('Create appointment')}>New appointment</Button>}
     >
       <StatStrip stats={[

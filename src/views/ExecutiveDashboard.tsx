@@ -16,7 +16,7 @@ import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card, CardHeader } from '../components/ui/Card';
 import { DataTable } from '../components/ui/DataTable';
-import { Page } from '../components/ui/Page';
+import { Page, SummaryLink } from '../components/ui/Page';
 import { Delta, StatStrip } from '../components/ui/StatStrip';
 import { adQueue, adTotal, atRisk, growth, healthMeta, openLeads, pipelineHealth, pipelineValue, RISK_DAYS } from '../data/insights';
 import { inventoryByCategory, kpiData, leadSourceData, leads, monthlySalesData, salespeople } from '../data/mockData';
@@ -71,7 +71,7 @@ export function ExecutiveDashboard({ onNavigate }: { onNavigate: (view: View, se
   return (
     <Page
       title={`${greeting(now.getHours())}, ${currentUser.firstName}`}
-      description={<>{atRisk.count} leads need a follow-up. <span className="font-medium text-bad-ink">{compactMoney(atRisk.value)}</span> has gone quiet for {RISK_DAYS}+ days.</>}
+      description={<><SummaryLink to={{ view: 'leads', query: { health: 'risk' } }}>{atRisk.count} leads need a follow-up</SummaryLink>. <span className="font-medium text-bad-ink">{compactMoney(atRisk.value)}</span> has gone quiet for {RISK_DAYS}+ days.</>}
       actions={
         <>
           <button type="button" onClick={() => onNavigate('salesperson')} className="flex h-9 items-center gap-2 rounded-full pr-1 text-xs text-ink-3 transition-colors hover:text-ink">

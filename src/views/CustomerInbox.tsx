@@ -6,13 +6,13 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { EmptyState } from '../components/ui/Details';
 import { FilterSelect, SearchInput } from '../components/ui/Field';
-import { Page } from '../components/ui/Page';
+import { Page, SummaryLink } from '../components/ui/Page';
 import { Segmented } from '../components/ui/Segmented';
 import { demoToast } from '../components/ui/toast';
 import { messages } from '../data/mockData';
 import type { Message } from '../data/mockData';
 import { cn } from '../lib/cn';
-import { useBackToClose } from '../lib/history';
+import { useBackToClose, useUrlState } from '../lib/history';
 import { channelIcon } from '../lib/icons';
 import { channelLabel } from '../lib/status';
 import { useMediaQuery } from '../lib/useMediaQuery';
@@ -30,9 +30,9 @@ const quickReplies = [
 
 export function CustomerInbox() {
   const [selected, setSelected] = useState<Message>(messages[0]);
-  const [search, setSearch] = useState('');
-  const [channel, setChannel] = useState<Channel | 'all'>('all');
-  const [show, setShow] = useState<'all' | 'unread'>('all');
+  const [search, setSearch] = useUrlState<string>('q', '');
+  const [channel, setChannel] = useUrlState<Channel | 'all'>('via', 'all', ['all', ...channels]);
+  const [show, setShow] = useUrlState<'all' | 'unread'>('show', 'all', ['all', 'unread']);
   const [reply, setReply] = useState('');
   const [replyChannel, setReplyChannel] = useState<Channel>(messages[0].channel);
   /** Phones show either the list or the open message. */
@@ -50,7 +50,7 @@ export function CustomerInbox() {
   const ChannelIcon = channelIcon[selected.channel];
 
   return (
-    <Page title="Inbox" description={`${unread} customers are waiting for a first reply.`} fill>
+    <Page title="Inbox" description={<><SummaryLink to={{ view: 'inbox', query: { show: 'unread' } }}>{unread} customers are waiting</SummaryLink> for a first reply.</>} fill>
       <Card flush className="flex min-h-0 flex-1 overflow-hidden md:h-[calc(100dvh-180px)] md:min-h-120 md:flex-none">
         <div className={cn('flex w-80 shrink-0 flex-col border-r border-line max-md:w-full max-md:border-0 lg:w-90', reading && 'max-md:hidden')}>
           <div className="space-y-2 border-b border-line p-3">

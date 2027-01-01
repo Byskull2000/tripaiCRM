@@ -3,7 +3,7 @@
 import { daysSince } from '../lib/format';
 import type { StatusMeta } from '../lib/status';
 import { leads, monthlySalesData, vehicles } from './mockData';
-import type { Lead } from './mockData';
+import type { Lead, Vehicle } from './mockData';
 
 // ─── Lead health: how long since we last talked to the customer ──────────────
 
@@ -53,6 +53,11 @@ export const focusLeads = openLeads
   .filter(l => leadHealth(l) === 'risk')
   .sort((a, b) => b.budget * b.score - a.budget * a.score);
 
+const urgency = (l: Lead) => (isOpen(l) ? { risk: 0, cooling: 1, healthy: 2 }[leadHealth(l)] : 3);
+
+/** Order of a list of leads: at risk, cooling, healthy and then closed; in each, the most to lose first. */
+export const byUrgency = (a: Lead, b: Lead) => urgency(a) - urgency(b) || b.budget * b.score - a.budget * a.score;
+
 // ─── Growth against last month ────────────────────────────────────────────────
 
 const [lastMonth, thisMonth] = monthlySalesData.slice(-2);
@@ -69,6 +74,11 @@ export const growth = {
 /** Days on the lot from which a vehicle needs a price review. */
 export const AGING_DAYS = 60;
 export const agingVehicles = vehicles.filter(v => v.status === 'available' && v.daysOnLot > AGING_DAYS);
+
+const stockOrder: Record<Vehicle['status'], number> = { available: 0, reserved: 1, service: 2, sold: 3 };
+
+/** Order of the stock: what is still for sale first, and there the longest on the lot. */
+export const byTimeForSale = (a: Vehicle, b: Vehicle) => stockOrder[a.status] - stockOrder[b.status] || b.daysOnLot - a.daysOnLot;
 
 // ─── Ads waiting for the manager ──────────────────────────────────────────────
 

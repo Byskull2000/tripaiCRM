@@ -86,12 +86,19 @@ const sections: Partial<Record<View, readonly string[]>> = {
 };
 export const isSection = (view: View, param = '') => !!sections[view]?.includes(param);
 
-export interface Route { view: View; /** Tab, search text or decision to open. */ param?: string }
+export interface Route {
+  view: View;
+  /** Tab, search text or decision to open. */
+  param?: string;
+  /** Filters the screen opens with. */
+  query?: Record<string, string>;
+}
 
-export const routePath = ({ view, param }: Route) => (param ? `${view}/${encodeURIComponent(param)}` : view);
+export const routePath = ({ view, param, query }: Route) =>
+  (param ? `${view}/${encodeURIComponent(param)}` : view) + (query ? `?${new URLSearchParams(query)}` : '');
 
 export function parseRoute(path: string): Route {
-  const [id, param] = path.split('/');
+  const [id, param] = path.split('?')[0].split('/');
   const view = navItems.find(n => n.id === id)?.id ?? homeView;
   if (!param) return { view };
   try {

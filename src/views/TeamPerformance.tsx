@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Award, MapPin, Percent, Timer, Trophy, UsersRound, Wallet } from 'lucide-react';
 import { RankBars } from '../components/charts/RankBars';
 import { Avatar } from '../components/ui/Avatar';
@@ -19,6 +18,7 @@ import { cn } from '../lib/cn';
 import { compactMoney, counted, percent } from '../lib/format';
 import { personStatus } from '../lib/status';
 import { TeamResponse } from './TeamResponse';
+import { useUrlState } from '../lib/history';
 
 type Metric = 'salesMTD' | 'salesYTD' | 'conversionRate' | 'avgDealValue';
 const metrics: Record<Metric, { label: string; format: (n: number) => string }> = {
@@ -34,8 +34,8 @@ const best = (m: Metric) => Math.max(...salespeople.map(p => p[m]));
 const average = (rows: Salesperson[], m: Metric) => rows.reduce((s, p) => s + p[m], 0) / rows.length;
 
 function SalesTab() {
-  const [metric, setMetric] = useState<Metric>('salesMTD');
-  const [region, setRegion] = useState('all');
+  const [metric, setMetric] = useUrlState<Metric>('metric', 'salesMTD', metricKeys);
+  const [region, setRegion] = useUrlState<string>('region', 'all', ['all', ...regions]);
 
   const { label, format } = metrics[metric];
   const ranked = salespeople.filter(p => region === 'all' || p.region === region).sort((a, b) => b[metric] - a[metric]);

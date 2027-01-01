@@ -19,6 +19,7 @@ import type { DemandAdvice, Listing, ModelDemand } from '../data/demand';
 import { AGING_DAYS } from '../data/insights';
 import { carMoney } from '../data/profit';
 import { counted, money } from '../lib/format';
+import { useUrlState } from '../lib/history';
 
 const advices = Object.keys(demandAdvice) as DemandAdvice[];
 const agingOf = (d: ModelDemand) => d.available.filter(v => v.daysOnLot > AGING_DAYS).length;
@@ -95,7 +96,7 @@ function ModelDrawer({ demand: d, onClose }: { demand: ModelDemand; onClose: () 
 
 /** What customers ask for against what is for sale, model by model. */
 export function InventoryDemand() {
-  const [advice, setAdvice] = useState<DemandAdvice | 'all'>('all');
+  const [advice, setAdvice] = useUrlState<DemandAdvice | 'all'>('advice', 'all', ['all', ...advices]);
   const [selected, setSelected] = useState<ModelDemand | null>(null);
   const rows = demand.filter(d => advice === 'all' || d.advice === advice);
 

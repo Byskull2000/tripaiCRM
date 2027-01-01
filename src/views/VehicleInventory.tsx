@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { CarFront, CircleDollarSign, CircleDot, Hourglass, LayoutGrid, Rows3, SearchX, Shapes, ShoppingCart } from 'lucide-react';
 import { VehicleDrawer } from '../components/VehicleDrawer';
@@ -11,12 +12,12 @@ import type { Column } from '../components/ui/DataTable';
 import { EmptyState } from '../components/ui/Details';
 import { Filters } from '../components/ui/Filters';
 import { FilterSelect, SearchInput } from '../components/ui/Field';
-import { Count, Page, Toolbar } from '../components/ui/Page';
+import { Count, Page, SummaryLink, Toolbar } from '../components/ui/Page';
 import { Pagination } from '../components/ui/Pagination';
 import { Segmented } from '../components/ui/Segmented';
 import { StatStrip } from '../components/ui/StatStrip';
 import { withAdvice } from '../data/demand';
-import { AGING_DAYS, agingVehicles } from '../data/insights';
+import { AGING_DAYS, agingVehicles, byTimeForSale } from '../data/insights';
 import { vehicles } from '../data/mockData';
 import type { Vehicle } from '../data/mockData';
 import { profitSummary } from '../data/profit';
@@ -25,6 +26,7 @@ import { compactMoney, counted, money } from '../lib/format';
 import { vehicleStatus } from '../lib/status';
 import { InventoryDemand } from './InventoryDemand';
 import { InventoryProfit } from './InventoryProfit';
+import { useUrlPage, useUrlState } from '../lib/history';
 
 const PAGE_SIZE = 24;
 const statuses = Object.keys(vehicleStatus) as Vehicle['status'][];
@@ -60,12 +62,12 @@ const columns: Column<Vehicle>[] = [
 ];
 
 function StockTab({ initialSearch, onSelect }: { initialSearch: string; onSelect: (vehicle: Vehicle) => void }) {
-  const [search, setSearch] = useState(initialSearch);
-  const [category, setCategory] = useState('all');
-  const [status, setStatus] = useState<Vehicle['status'] | 'all'>('all');
-  const [aging, setAging] = useState<'all' | 'aging'>('all');
-  const [view, setView] = useState<'grid' | 'list'>('grid');
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useUrlState<string>('q', initialSearch);
+  const [category, setCategory] = useUrlState<string>('category', 'all', categories);
+  const [status, setStatus] = useUrlState<Vehicle['status'] | 'all'>('status', 'all', ['all', ...statuses]);
+  const [aging, setAging] = useUrlState<'all' | 'aging'>('aging', 'all', ['all', 'aging']);
+  const [view, setView] = useUrlState<'grid' | 'list'>('view', 'grid', ['grid', 'list']);
+  const [asked, setPage] = useUrlPage();
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -73,8 +75,11 @@ function StockTab({ initialSearch, onSelect }: { initialSearch: string; onSelect
       (!q || `${v.year} ${v.make} ${v.model} ${v.color} ${v.vin}`.toLowerCase().includes(q))
       && (category === 'all' || v.category === category)
       && (status === 'all' || v.status === status)
-      && (aging === 'all' || isAging(v)));
+      && (aging === 'all' || isAging(v)))
+      .sort(byTimeForSale);
   }, [search, category, status, aging]);
+  // A typed address may ask for a page past the end.
+  const page = Math.min(asked, Math.max(1, Math.ceil(filtered.length / PAGE_SIZE)));
   const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const filter = <T,>(set: (value: T) => void) => (value: T) => { set(value); setPage(1); };
@@ -150,10 +155,10 @@ type Tab = 'stock' | 'profit' | 'demand';
 const isTab = (text: string): text is Tab => text === 'stock' || text === 'profit' || text === 'demand';
 
 const buyCount = withAdvice('buy').length;
-const description: Record<Tab, string> = {
-  stock: `${agingVehicles.length} available vehicles have been on the lot over ${AGING_DAYS} days. That is ${compactMoney(agingValue)} standing still.`,
+const description: Record<Tab, ReactNode> = {
+  stock: <><SummaryLink to={{ view: 'inventory', query: { status: 'available', aging: 'aging' } }}>{agingVehicles.length} available vehicles have been on the lot over {AGING_DAYS} days</SummaryLink>. That is {compactMoney(agingValue)} standing still.</>,
   profit: `${profitSummary.toMove} cars should move now. Every week they wait costs ${money(profitSummary.weeklyWait)}.`,
-  demand: `Customers ask for ${counted(buyCount, 'model')} you should buy. There are too many cars of ${counted(withAdvice('stop').length, 'other')}.`,
+  demand: <>Customers ask for <SummaryLink to={{ view: 'inventory', param: 'demand', query: { advice: 'buy' } }}>{counted(buyCount, 'model')} you should buy</SummaryLink>. There are too many cars of <SummaryLink to={{ view: 'inventory', param: 'demand', query: { advice: 'stop' } }}>{counted(withAdvice('stop').length, 'other')}</SummaryLink>.</>,
 };
 
 /** `initial` is the tab to open, or the text for the search box. */

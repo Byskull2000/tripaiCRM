@@ -11,12 +11,12 @@ import type { Column } from '../components/ui/DataTable';
 import { EmptyState } from '../components/ui/Details';
 import { Filters } from '../components/ui/Filters';
 import { FilterSelect, SearchInput } from '../components/ui/Field';
-import { Count, Page, Toolbar } from '../components/ui/Page';
+import { Count, Page, SummaryLink, Toolbar } from '../components/ui/Page';
 import { Pagination } from '../components/ui/Pagination';
 import { Segmented } from '../components/ui/Segmented';
 import { StatStrip } from '../components/ui/StatStrip';
 import { demoToast } from '../components/ui/toast';
-import { atRisk, healthMeta, isOpen, leadHealth, openLeads, pipelineValue } from '../data/insights';
+import { atRisk, healthMeta, isOpen, leadHealth, openLeads, pipelineValue, byUrgency } from '../data/insights';
 import type { Health } from '../data/insights';
 import { leads } from '../data/mockData';
 import type { Lead } from '../data/mockData';
@@ -24,6 +24,7 @@ import { compactMoney } from '../lib/format';
 import { cn } from '../lib/cn';
 import { leadStages, leadStatus } from '../lib/status';
 import { toneText } from '../lib/tone';
+import { useUrlPage, useUrlState } from '../lib/history';
 
 const PAGE_SIZE = 15;
 /** Cards shown per board column before the "more" button. */
@@ -46,12 +47,12 @@ const contactColumn: Column<Lead> = {
 };
 
 export function LeadsFollowups({ initialSearch = '' }: { initialSearch?: string }) {
-  const [search, setSearch] = useState(initialSearch);
-  const [stage, setStage] = useState<Lead['status'] | 'all'>('all');
-  const [source, setSource] = useState('all');
-  const [health, setHealth] = useState<Health | 'all'>('all');
-  const [view, setView] = useState<'table' | 'board'>('table');
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useUrlState<string>('q', initialSearch);
+  const [stage, setStage] = useUrlState<Lead['status'] | 'all'>('stage', 'all', ['all', ...leadStages]);
+  const [source, setSource] = useUrlState<string>('source', 'all', sources);
+  const [health, setHealth] = useUrlState<Health | 'all'>('health', 'all', ['all', 'healthy', 'cooling', 'risk']);
+  const [view, setView] = useUrlState<'table' | 'board'>('view', 'table', ['table', 'board']);
+  const [asked, setPage] = useUrlPage();
   const [expanded, setExpanded] = useState<Lead['status'][]>([]);
   const [selected, setSelected] = useState<Lead | null>(null);
 
@@ -61,8 +62,11 @@ export function LeadsFollowups({ initialSearch = '' }: { initialSearch?: string 
       (!q || `${l.customerName} ${l.vehicleInterest} ${l.assignedTo}`.toLowerCase().includes(q))
       && (stage === 'all' || l.status === stage)
       && (source === 'all' || l.source === source)
-      && (health === 'all' || (isOpen(l) && leadHealth(l) === health)));
+      && (health === 'all' || (isOpen(l) && leadHealth(l) === health)))
+      .sort(byUrgency);
   }, [search, stage, source, health]);
+  // A typed address may ask for a page past the end.
+  const page = Math.min(asked, Math.max(1, Math.ceil(filtered.length / PAGE_SIZE)));
 
   /** Every filter change goes back to the first page. */
   const filter = <T,>(set: (value: T) => void) => (value: T) => { set(value); setPage(1); };
@@ -71,7 +75,7 @@ export function LeadsFollowups({ initialSearch = '' }: { initialSearch?: string 
   return (
     <Page
       title="Leads"
-      description={`${openLeads.length} open leads worth ${compactMoney(pipelineValue)}. ${atRisk.count} are at risk.`}
+      description={<>{openLeads.length} open leads worth {compactMoney(pipelineValue)}. <SummaryLink to={{ view: 'leads', query: { health: 'risk' } }}>{atRisk.count} are at risk</SummaryLink>.</>}
       actions={<Button variant="primary" icon={Plus} onClick={() => demoToast('Add lead')}>Add lead</Button>}
     >
       <StatStrip stats={leadStages.map(s => ({

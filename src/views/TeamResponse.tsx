@@ -18,6 +18,7 @@ import { duration, REPLY_GOAL, replyRanges, responseRows, responseSummary, waiti
 import type { ResponseRow } from '../data/response';
 import { cn } from '../lib/cn';
 import { counted, percent } from '../lib/format';
+import { useUrlState } from '../lib/history';
 
 type Sort = 'reply' | 'missed';
 const regions = [...new Set(responseRows.map(r => r.person.region))];
@@ -49,8 +50,8 @@ const columns: Column<ResponseRow>[] = [
 
 /** How fast each person answers a new customer, and how many of their customers do not come. */
 export function TeamResponse() {
-  const [sort, setSort] = useState<Sort>('reply');
-  const [region, setRegion] = useState('all');
+  const [sort, setSort] = useUrlState<Sort>('sort', 'reply', ['reply', 'missed']);
+  const [region, setRegion] = useUrlState<string>('region', 'all', ['all', ...regions]);
   const [selected, setSelected] = useState<Lead | null>(null);
   const rows = responseRows.filter(r => region === 'all' || r.person.region === region).sort(order[sort]);
 

@@ -17,6 +17,7 @@ import { localDate } from '../data/mockData';
 import { cn } from '../lib/cn';
 import { shortDate } from '../lib/format';
 import type { Tone } from '../lib/tone';
+import { useUrlState } from '../lib/history';
 
 type Role = 'President' | 'Manager' | 'Salesperson' | 'Viewer';
 interface AppUser {
@@ -98,8 +99,8 @@ export function UserManagement() {
   const [users, setUsers] = useState<AppUser[]>(loadUsers);
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<AppUser | null>(null);
-  const [search, setSearch] = useState('');
-  const [role, setRole] = useState<Role | 'all'>('all');
+  const [search, setSearch] = useUrlState<string>('q', '');
+  const [role, setRole] = useUrlState<Role | 'all'>('role', 'all', ['all', ...roleNames]);
 
   useEffect(() => { try { localStorage.setItem(STORE, JSON.stringify(users)); } catch { /* storage is blocked */ } }, [users]);
 

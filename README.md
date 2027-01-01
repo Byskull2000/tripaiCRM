@@ -107,7 +107,7 @@ Minimal and quiet: white surfaces, thin borders, one accent color. Color always 
 
 ### Navigation
 
-The address says where you are (`#/leads`, `#/inventory/profit`), so Back, Forward and reload work. Change screen or tab with `onNavigate`, never with local state. `Overlay` (and so `Drawer` and `Modal`) already closes with Back; for anything else that opens on top of a screen, use `useBackToClose` from `src/lib/history.ts`.
+The address says where you are (`#/leads`, `#/inventory/profit`), so Back, Forward and reload work. Change screen or tab with `onNavigate`, never with local state. What the user chooses on a screen (filter, search, view, page) uses `useUrlState` instead of `useState`, so it is still there after Back; a `SummaryLink` in a screen's description opens it already filtered. `Overlay` (and so `Drawer` and `Modal`) already closes with Back; for anything else that opens on top of a screen, use `useBackToClose` from `src/lib/history.ts`.
 
 ### Adding a screen
 
@@ -125,7 +125,8 @@ The rules that decide what gets the manager's attention are in `src/data/insight
 |---|---|
 | Cooling lead | 4 days without contact |
 | Lead at risk | 10 days without contact |
-| Order of the leads at risk | Budget × score |
+| Order of the leads | At risk, cooling, healthy, closed; inside each group, budget × score |
+| Order of the stock | Available, reserved, in service, sold; inside each group, longest on the lot |
 | Aging vehicle | Available and more than 60 days on the lot |
 
 The rules about money are next to the figures they use, each with its tests (`*.test.ts`):
