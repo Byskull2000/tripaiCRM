@@ -25,16 +25,16 @@ import { SalespersonDashboard } from './views/SalespersonDashboard';
 import { TeamPerformance } from './views/TeamPerformance';
 import { UserManagement } from './views/UserManagement';
 import { VehicleInventory } from './views/VehicleInventory';
-import { messages } from './data/mockData';
+import { useInbox } from './data/inbox';
 import { pushPath, useHashPath, useScrollMemory } from './lib/history';
 import { useMediaQuery } from './lib/useMediaQuery';
 
-const unreadCount = messages.filter(m => !m.read).length;
 
 type Layer = 'menu' | 'search' | 'demo' | null;
 
 function App() {
   const { view: activeView, param: query } = parseRoute(useHashPath());
+  const { unread: unreadCount } = useInbox();
   const [collapsed, setCollapsed] = useState(() => window.innerWidth < 1100);
   /** Below 1024 px the full menu would squeeze the screen, so it opens on top of it. */
   const roomForMenu = useMediaQuery('(min-width: 1024px)');

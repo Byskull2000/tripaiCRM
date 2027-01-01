@@ -1,6 +1,6 @@
 // How fast the team answers a new customer, and how many customers miss their appointment.
 // Reply times and missed appointments are sample figures: the real ones come from NEO CONNECT and the calendar.
-import { leads, messages, salespeople } from './mockData';
+import { leads, salespeople } from './mockData';
 import type { Lead, Message, Salesperson } from './mockData';
 
 /** Minutes to give the first answer to a new customer. */
@@ -24,13 +24,11 @@ const share = (part: number, whole: number) => (whole ? (part / whole) * 100 : 0
 const replyTimes = (rows: Lead[]) => rows.flatMap(l => (l.firstReplyMinutes === null ? [] : [l.firstReplyMinutes]));
 const inGoal = (times: number[]) => share(times.filter(t => t <= REPLY_GOAL).length, times.length);
 
-/** Customers whose message nobody has answered, with the message. */
-export const waitingReplies: { message: Message; lead: Lead }[] = messages
-  .filter(m => !m.read)
-  .flatMap(message => {
-    const lead = leads.find(l => l.id === message.leadId);
-    return lead ? [{ message, lead }] : [];
-  });
+/** The customer behind each message nobody has answered (see inbox.ts). */
+export const waitingCustomers = (waiting: readonly Message[]): { message: Message; lead: Lead }[] => waiting.flatMap(message => {
+  const lead = leads.find(l => l.id === message.leadId);
+  return lead ? [{ message, lead }] : [];
+});
 
 export interface ResponseRow {
   person: Salesperson;
@@ -43,17 +41,19 @@ export interface ResponseRow {
   missedRate: number;
 }
 
-export const responseRows: ResponseRow[] = salespeople.map(person => {
+const answerRows = salespeople.map(person => {
   const times = replyTimes(leads.filter(l => l.assignedTo === person.name));
   return {
     person,
     answered: times.length,
     typical: median(times),
     inGoal: inGoal(times),
-    waiting: waitingReplies.filter(w => w.lead.assignedTo === person.name).length,
     missedRate: share(person.noShowsMTD, person.appointmentsMTD),
   };
 });
+
+export const responseRows = (customers: readonly { lead: Lead }[]): ResponseRow[] =>
+  answerRows.map(row => ({ ...row, waiting: customers.filter(c => c.lead.assignedTo === row.person.name).length }));
 
 const times = replyTimes(leads);
 const total = (pick: (p: Salesperson) => number) => salespeople.reduce((s, p) => s + pick(p), 0);

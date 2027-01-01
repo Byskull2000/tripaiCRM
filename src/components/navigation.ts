@@ -3,7 +3,7 @@ import {
   Target, UserCog, UsersRound,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { appointments, leads, localDate, messages, vehicles } from '../data/mockData';
+import { appointments, leads, localDate, vehicles } from '../data/mockData';
 
 export type View =
   | 'executive'
@@ -48,7 +48,7 @@ export const navGroups: NavGroup[] = [
     label: 'Sales',
     items: [
       { id: 'leads', label: 'Leads', icon: Target, count: leads.length },
-      { id: 'inbox', label: 'Inbox', icon: Inbox, count: messages.filter(m => !m.read).length, alert: true },
+      { id: 'inbox', label: 'Inbox', icon: Inbox, alert: true },
       { id: 'appointments', label: 'Appointments', shortLabel: 'Calendar', icon: CalendarDays, count: appointments.filter(a => a.date === localDate()).length },
       { id: 'inventory', label: 'Inventory', icon: CarFront, count: vehicles.length },
       { id: 'marketing', label: 'Marketing', icon: Megaphone },

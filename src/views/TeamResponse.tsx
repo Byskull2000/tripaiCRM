@@ -13,15 +13,17 @@ import { FilterSelect } from '../components/ui/Field';
 import { Count, Toolbar } from '../components/ui/Page';
 import { Segmented } from '../components/ui/Segmented';
 import { StatStrip } from '../components/ui/StatStrip';
+import { salespeople } from '../data/mockData';
 import type { Lead } from '../data/mockData';
-import { duration, REPLY_GOAL, replyRanges, responseRows, responseSummary, waitingReplies } from '../data/response';
+import { useInbox } from '../data/inbox';
+import { duration, REPLY_GOAL, replyRanges, responseRows, responseSummary, waitingCustomers } from '../data/response';
 import type { ResponseRow } from '../data/response';
 import { cn } from '../lib/cn';
 import { counted, percent } from '../lib/format';
 import { useUrlState } from '../lib/history';
 
 type Sort = 'reply' | 'missed';
-const regions = [...new Set(responseRows.map(r => r.person.region))];
+const regions = [...new Set(salespeople.map(p => p.region))];
 const wholePercent = (n: number) => `${Math.round(n)}%`;
 
 /** Slowest first. People without answers go last: there is nothing to say about them yet. */
@@ -53,14 +55,15 @@ export function TeamResponse() {
   const [sort, setSort] = useUrlState<Sort>('sort', 'reply', ['reply', 'missed']);
   const [region, setRegion] = useUrlState<string>('region', 'all', ['all', ...regions]);
   const [selected, setSelected] = useState<Lead | null>(null);
-  const rows = responseRows.filter(r => region === 'all' || r.person.region === region).sort(order[sort]);
+  const waiting = waitingCustomers(useInbox().waiting);
+  const rows = responseRows(waiting).filter(r => region === 'all' || r.person.region === region).sort(order[sort]);
 
   return (
     <>
       <StatStrip stats={[
         { label: 'Usual first reply', icon: Timer, value: responseSummary.typical, format: duration, hint: `the goal is ${REPLY_GOAL} min` },
         { label: `Within ${REPLY_GOAL} min`, icon: Target, value: responseSummary.inGoal, format: wholePercent, hint: 'of the first replies' },
-        { label: 'Waiting for a reply', icon: Inbox, value: waitingReplies.length, hint: 'customers right now' },
+        { label: 'Waiting for a reply', icon: Inbox, value: waiting.length, hint: 'customers right now' },
         { label: 'Missed appointments', icon: CalendarX, value: responseSummary.missedRate, format: percent, hint: `${responseSummary.missed} of ${responseSummary.appointments} this month` },
       ]} />
 
@@ -71,9 +74,9 @@ export function TeamResponse() {
         </Card>
         <Card>
           <CardHeader icon={Inbox} title="Waiting right now" subtitle="They wrote and nobody has answered" />
-          {waitingReplies.length ? (
+          {waiting.length ? (
             <ul className="-mx-2 -mb-2">
-              {waitingReplies.map(({ message, lead }) => (
+              {waiting.map(({ message, lead }) => (
                 <li key={message.id}>
                   <button type="button" onClick={() => setSelected(lead)} className="flex w-full items-center gap-3 rounded-tile px-2 py-2 text-left transition-colors hover:bg-panel">
                     <Avatar name={lead.customerName} />

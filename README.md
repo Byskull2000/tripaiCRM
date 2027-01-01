@@ -119,6 +119,8 @@ The address says where you are (`#/leads`, `#/inventory/profit`), so Back, Forwa
 
 `src/data/mockData.ts` creates every record from a fixed seed (45 salespeople, 354 vehicles, 128 leads), with dates relative to today. Totals, rankings and warnings are calculated from those records, so they match everywhere.
 
+What the manager does with a message is kept apart from those records, in `src/data/inbox.ts`. Opening it removes its dot; the customer keeps waiting, on every screen, until somebody answers in the Inbox or in the daily round. A reload starts over.
+
 The rules that decide what gets the manager's attention are in `src/data/insights.ts`:
 
 | Rule | Value |

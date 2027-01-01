@@ -19,6 +19,7 @@ import type { Decision, DecisionKind } from '../data/round';
 import { answerDecision, restartRound, resumeLater, undoDecision, useRound } from '../data/roundProgress';
 import type { Answer } from '../data/roundProgress';
 import type { Lead } from '../data/mockData';
+import { replyDecisionId, useInbox } from '../data/inbox';
 import { cn } from '../lib/cn';
 import { compactMoney, money } from '../lib/format';
 import type { StatusMeta } from '../lib/status';
@@ -109,9 +110,11 @@ function DecisionCard({ decision: d, draft, onDraft, onAnswer, onOpenLead, focus
 
 function RoundSummary({ onNavigate, focus }: { onNavigate: (view: View) => void; focus: boolean }) {
   const { done, later } = useRound();
+  const { waiting } = useInbox();
+  const messagesLeft = waiting.filter(m => !decisions.some(d => d.id === replyDecisionId(m.id))).length;
   const more = ([
     { count: beyondRound.leads, text: 'more leads at risk', view: 'leads' },
-    { count: beyondRound.messages, text: 'more messages without a reply', view: 'inbox' },
+    { count: messagesLeft, text: 'more messages without a reply', view: 'inbox' },
     { count: beyondRound.ads, text: 'more ads to approve', view: 'marketing' },
   ] satisfies { count: number; text: string; view: View }[]).filter(m => m.count > 0);
 

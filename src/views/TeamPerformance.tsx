@@ -13,7 +13,8 @@ import { Segmented } from '../components/ui/Segmented';
 import { StatStrip } from '../components/ui/StatStrip';
 import { salespeople, topPerformer } from '../data/mockData';
 import type { Salesperson } from '../data/mockData';
-import { duration, responseSummary, waitingReplies } from '../data/response';
+import { useInbox } from '../data/inbox';
+import { duration, responseSummary, waitingCustomers } from '../data/response';
 import { cn } from '../lib/cn';
 import { compactMoney, counted, percent } from '../lib/format';
 import { personStatus } from '../lib/status';
@@ -131,15 +132,16 @@ function SalesTab() {
 }
 
 type Tab = 'sales' | 'response';
-const description: Record<Tab, string> = {
+const description = (waiting: number): Record<Tab, string> => ({
   sales: `${topPerformer.name} leads the month with ${topPerformer.salesMTD} vehicles. The team average is ${average(salespeople, 'salesMTD').toFixed(1)}.`,
-  response: `A new customer usually waits ${duration(responseSummary.typical)} for the first reply. ${counted(waitingReplies.length, 'customer is', 'customers are')} waiting now.`,
-};
+  response: `A new customer usually waits ${duration(responseSummary.typical)} for the first reply. ${counted(waiting, 'customer is', 'customers are')} waiting now.`,
+});
 
 export function TeamPerformance({ section, onSection }: { section?: string; onSection: (tab: Tab) => void }) {
   const tab: Tab = section === 'response' ? 'response' : 'sales';
+  const waiting = waitingCustomers(useInbox().waiting).length;
   return (
-    <Page title="Performance" description={description[tab]}>
+    <Page title="Performance" description={description(waiting)[tab]}>
       <Segmented label="Section" value={tab} onChange={onSection} className="self-start" options={[
         { value: 'sales', label: 'Sales', icon: Trophy },
         { value: 'response', label: 'Response', icon: Timer },

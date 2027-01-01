@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { daysSince } from '../lib/format';
 import { appointments, leads, messages, salespeople } from './mockData';
-import { duration, median, REPLY_GOAL, replyRanges, responseRows, responseSummary, waitingReplies } from './response';
+import { duration, median, REPLY_GOAL, replyRanges, responseRows, responseSummary, waitingCustomers } from './response';
 
 describe('reply times', () => {
   it('takes the middle value, and nothing from an empty list', () => {
@@ -30,20 +30,23 @@ describe('reply times', () => {
   });
 
   it('gives every customer to one salesperson', () => {
-    expect(responseRows).toHaveLength(salespeople.length);
-    expect(responseRows.reduce((s, r) => s + r.answered, 0)).toBe(leads.filter(l => l.firstReplyMinutes !== null).length);
+    const rows = responseRows([]);
+    expect(rows).toHaveLength(salespeople.length);
+    expect(rows.reduce((s, r) => s + r.answered, 0)).toBe(leads.filter(l => l.firstReplyMinutes !== null).length);
   });
 });
 
 describe('customers waiting', () => {
-  it('matches the unread messages of the inbox', () => {
-    const unread = messages.filter(m => !m.read);
-    expect(waitingReplies.map(w => w.message.id)).toEqual(unread.map(m => m.id));
-    expect(responseRows.reduce((s, r) => s + r.waiting, 0)).toBe(unread.length);
+  const unread = messages.filter(m => !m.read);
+  const waiting = waitingCustomers(unread);
+
+  it('gives every message without an answer to one salesperson', () => {
+    expect(waiting.map(w => w.message.id)).toEqual(unread.map(m => m.id));
+    expect(responseRows(waiting).reduce((s, r) => s + r.waiting, 0)).toBe(unread.length);
   });
 
   it('never shows a first reply for a new customer who is still waiting', () => {
-    for (const { lead } of waitingReplies.filter(w => w.lead.status === 'new')) expect(lead.firstReplyMinutes).toBeNull();
+    for (const { lead } of waiting.filter(w => w.lead.status === 'new')) expect(lead.firstReplyMinutes).toBeNull();
   });
 });
 

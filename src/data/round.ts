@@ -233,7 +233,6 @@ export const valueOf = (rows: Decision[]) => rows.reduce((sum, d) => sum + (d.va
 
 /** What is left outside the round, for a manager with more time. */
 export const beyondRound = {
-  messages: unread.length - decisions.filter(d => d.kind === 'reply').length,
   leads: atRisk.count - decisions.filter(d => d.lead && leadHealth(d.lead) === 'risk').length,
   ads: adQueue.waiting - decisions.filter(d => d.kind === 'ad').length,
 };

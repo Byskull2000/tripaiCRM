@@ -33,7 +33,7 @@ export const guideSections: { view: View; summary: string; tips: string[] }[] = 
     view: 'inbox',
     summary: 'All inbound messages from SMS, email, WhatsApp and Amazon Connect.',
     tips: [
-      'Unread messages carry a dot. Check them daily.',
+      'Unread messages carry a dot. Waiting shows who still has no reply, opened or not.',
       'If a message is more than 2 hours old with no reply, escalate it to the assigned salesperson.',
     ],
   },
