@@ -12,7 +12,7 @@ import { healthMeta, isOpen, leadHealth, nextStep, quietDays } from '../data/ins
 import type { Lead } from '../data/mockData';
 import { duration } from '../data/response';
 import { cn } from '../lib/cn';
-import { money, shortDate } from '../lib/format';
+import { fullDate, money, shortDate } from '../lib/format';
 import { leadStatus } from '../lib/status';
 import { toneSoft } from '../lib/tone';
 
@@ -63,7 +63,7 @@ export function LeadDrawer({ lead, onClose }: { lead: Lead; onClose: () => void 
           { label: 'Phone', value: lead.phone },
           { label: 'Created', value: shortDate(lead.createdAt) },
           { label: 'First reply', value: lead.firstReplyMinutes === null ? <span className="text-bad-ink">Still waiting</span> : `After ${duration(lead.firstReplyMinutes)}` },
-          { label: 'Last contact', value: shortDate(lead.lastContact) },
+          { label: 'Last contact', value: fullDate(lead.lastContact) },
         ]} />
       </div>
 

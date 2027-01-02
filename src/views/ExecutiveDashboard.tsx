@@ -121,7 +121,7 @@ export function ExecutiveDashboard({ onNavigate }: { onNavigate: (view: View, se
         { label: 'Conversion rate', icon: TrendingUp, value: kpiData.conversionRate, format: percent, hint: 'team average' },
         { label: 'Leads', icon: Target, value: kpiData.leadsThisMonth, hint: `${kpiData.newLeadsToday} new today`, onClick: () => onNavigate('leads') },
         { label: 'Appointments today', icon: CalendarDays, value: kpiData.appointmentsToday, hint: `${kpiData.testDrivesToday} test drives`, onClick: () => onNavigate('appointments') },
-        { label: 'Vehicles in stock', icon: CarFront, value: kpiData.inventoryCount, hint: `${kpiData.availableCount} available`, onClick: () => onNavigate('inventory') },
+        { label: 'Total inventory', icon: CarFront, value: kpiData.inventoryCount, hint: `${kpiData.availableCount} available`, onClick: () => onNavigate('inventory') },
         { label: 'Profit per car sold', icon: HandCoins, value: profitSummary.perSoldCar, format: money, hint: 'with sample costs', onClick: () => onNavigate('inventory', 'profit') },
       ]} />
 

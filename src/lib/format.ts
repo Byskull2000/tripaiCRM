@@ -32,6 +32,9 @@ export const daysSince = (day: string) =>
 /** Dec 21 */
 export const shortDate = (day: string) => parseDay(day).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
+/** Dec 21, 2026 */
+export const fullDate = (day: string) => parseDay(day).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
 /** Today, Tomorrow, or Wed, Dec 30 */
 export function dayLabel(day: string): string {
   const ago = daysSince(day);

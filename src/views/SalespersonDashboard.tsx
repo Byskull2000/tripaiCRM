@@ -14,7 +14,7 @@ import { FilterTabs } from '../components/ui/FilterTabs';
 import { demoToast } from '../components/ui/toast';
 import { salespeople } from '../data/mockData';
 import type { Salesperson } from '../data/mockData';
-import { compactMoney, money } from '../lib/format';
+import { money } from '../lib/format';
 import { personStatus } from '../lib/status';
 import { useUrlState } from '../lib/history';
 
@@ -78,7 +78,7 @@ export function SalespersonDashboard({ initialSearch = '' }: { initialSearch?: s
             <FigureRow items={[
               { label: 'Sold this month', value: selected.salesMTD },
               { label: 'Conversion', value: `${selected.conversionRate}%` },
-              { label: 'Average deal', value: compactMoney(selected.avgDealValue) },
+              { label: 'Average deal', value: money(selected.avgDealValue) },
             ]} />
             <div>
               <SectionLabel>Details</SectionLabel>

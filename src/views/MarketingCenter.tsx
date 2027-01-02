@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { AnimatePresence } from 'motion/react';
 import { CircleDollarSign, Eye, HandCoins, LayoutGrid, MousePointerClick, Pause, Play, Plus, Rocket, Settings2, Target, Megaphone } from 'lucide-react';
 import { AdPreviewCard } from '../components/AdPreviewCard';
 import { Tile } from '../components/ui/Avatar';
@@ -6,7 +8,8 @@ import { Button, IconButton } from '../components/ui/Button';
 import { Card, CardHeader } from '../components/ui/Card';
 import { DataTable } from '../components/ui/DataTable';
 import type { Column } from '../components/ui/DataTable';
-import { FigureRow } from '../components/ui/Details';
+import { DetailList, FigureRow } from '../components/ui/Details';
+import { Drawer } from '../components/ui/Overlay';
 import { Field, Input } from '../components/ui/Field';
 import { Meter } from '../components/ui/Meter';
 import { Count, Page, Toolbar } from '../components/ui/Page';
@@ -98,6 +101,8 @@ function CampaignCard({ campaign: c }: { campaign: Campaign }) {
 }
 
 function FacebookTab() {
+  const [selected, setSelected] = useState<FacebookCampaign | null>(null);
+
   return (
     <>
       <StatStrip stats={[
@@ -116,13 +121,30 @@ function FacebookTab() {
       </Card>
       <Card flush className="overflow-hidden">
         <CardHeader title="Campaign performance" inset />
-        <DataTable bare columns={facebookColumns} rows={facebookCampaigns} rowKey={c => c.id} mobileRow={c => (
+        <DataTable bare columns={facebookColumns} rows={facebookCampaigns} rowKey={c => c.id} onRowClick={setSelected} mobileRow={c => (
           <span className="flex items-center justify-between gap-3">
             <span className="min-w-0"><span className="block font-medium">{c.name}</span><span className="block text-xs text-ink-3">{money(c.spend)} · {c.leads} leads</span></span>
             <StatusBadge status={statusMeta[c.status as Campaign['status']]} />
           </span>
         )} />
       </Card>
+      <AnimatePresence>
+        {selected && (
+          <Drawer key={selected.id} title={selected.name} subtitle={selected.objective} onClose={() => setSelected(null)}>
+            <DetailList items={[
+              { label: 'Status', value: <StatusBadge status={statusMeta[selected.status as Campaign['status']]} /> },
+              { label: 'Objective', value: selected.objective },
+              { label: 'Impressions', value: selected.impressions.toLocaleString('en-US') },
+              { label: 'Reach', value: selected.reach.toLocaleString('en-US') },
+              { label: 'Clicks', value: selected.clicks.toLocaleString('en-US') },
+              { label: 'CTR', value: `${selected.ctr.toFixed(2)}%` },
+              { label: 'Leads', value: selected.leads },
+              { label: 'Cost per lead', value: selected.leads ? money(selected.cpl) : 'Not available' },
+              { label: 'Spend', value: money(selected.spend) },
+            ]} />
+          </Drawer>
+        )}
+      </AnimatePresence>
     </>
   );
 }

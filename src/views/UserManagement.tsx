@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { Info, SearchX, Trash2, UserPlus } from 'lucide-react';
+import { Info, Mail, Phone, SearchX, Trash2, UserPlus } from 'lucide-react';
 import { Avatar } from '../components/ui/Avatar';
 import { Badge } from '../components/ui/Badge';
 import { Button, IconButton } from '../components/ui/Button';
@@ -138,7 +138,12 @@ export function UserManagement() {
                   <Avatar name={u.name} size="lg" />
                   <span className="min-w-0">
                     <span className="block font-medium">{u.name}</span>
-                    <span className="flex flex-wrap gap-x-2 text-xs text-ink-3"><span className="break-all">{u.email}</span>{u.phone && <span>{u.phone}</span>}</span>
+                    <span className="flex flex-wrap gap-x-2 text-xs text-ink-3">
+                      <span className="inline-flex min-w-0 items-center gap-1"><Mail aria-hidden="true" className="size-3 shrink-0" /><span className="break-all">{u.email}</span></span>
+                      {u.phone && <span className="inline-flex items-center gap-1"><Phone aria-hidden="true" className="size-3 shrink-0" />{u.phone}</span>}
+                    </span>
+                    <span className="block text-xs text-ink-3 @4xl:hidden">{roles[u.role].access}</span>
+                    <span className="block text-xs text-ink-3 @3xl:hidden">{u.region} · {u.added}</span>
                   </span>
                 </span>
                 <span className="w-56 text-xs text-ink-3 @max-4xl:hidden">{roles[u.role].access}</span>
