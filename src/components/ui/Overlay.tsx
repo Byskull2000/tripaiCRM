@@ -32,10 +32,14 @@ export function Overlay({ label, onClose, children, layout, panel, hidden }: Ove
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (!dialog.open) dialog.showModal();
     // The browser focuses the first control (the close button); forms mark their first field instead.
     dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus();
-    return () => dialog.close();
+    return () => {
+      dialog.close();
+      if (opener?.isConnected && document.activeElement === document.body && !document.querySelector('dialog[open]')) opener.focus();
+    };
   }, []);
 
   return createPortal(
