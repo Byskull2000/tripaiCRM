@@ -86,13 +86,9 @@ export function Sidebar({ activeView, onNavigate, collapsed = false, onToggle, o
         {!collapsed && (
           <button type="button" onClick={() => onNavigate('integrations')} className="block w-full rounded-xl border border-line bg-white px-3 py-2.5 text-left shadow-card transition-colors hover:border-line-strong max-md:hidden [@media(max-height:760px)]:hidden">
             <span className="flex items-center gap-2 text-xs font-medium">
-              <span className="relative flex size-1.5">
-                <span className="absolute inset-0 animate-ping-soft rounded-full bg-good" />
-                <span className="relative size-1.5 rounded-full bg-good" />
-              </span>
-              NEO CONNECT is in sync
+              Demo integrations
             </span>
-            <span className="mt-0.5 block text-2xs text-ink-3">{connected} of {allIntegrations.length} systems connected</span>
+            <span className="mt-0.5 block text-2xs text-ink-3">{connected} of {allIntegrations.length} shown as connected</span>
           </button>
         )}
         <button type="button" onClick={() => demoToast('Account settings')} title={collapsed ? currentUser.name : undefined}

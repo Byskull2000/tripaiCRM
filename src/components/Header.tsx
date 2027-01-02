@@ -24,7 +24,7 @@ export function Header({ activeView, unreadCount, onOpenMenu, onOpenSearch, onLi
 
   const sync = () => {
     setSyncing(true);
-    setTimeout(() => { setSyncing(false); demoToast('All systems synced'); }, 900);
+    setTimeout(() => { setSyncing(false); demoToast('Sync simulation completed'); }, 900);
   };
 
   return (

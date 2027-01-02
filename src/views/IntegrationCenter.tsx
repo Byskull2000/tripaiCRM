@@ -6,7 +6,7 @@ import { Badge, StatusBadge, Tag } from '../components/ui/Badge';
 import { Tile } from '../components/ui/Avatar';
 import { Button, IconButton } from '../components/ui/Button';
 import { Card, CardButton } from '../components/ui/Card';
-import { DetailList, FigureRow, SectionLabel } from '../components/ui/Details';
+import { DetailList, FigureRow, Notice, SectionLabel } from '../components/ui/Details';
 import { Drawer } from '../components/ui/Overlay';
 import { Page } from '../components/ui/Page';
 import { StatStrip } from '../components/ui/StatStrip';
@@ -40,13 +40,17 @@ export function IntegrationCenter() {
   const sync = (id: string) => {
     clearTimeout(timer.current);
     setSyncing(id);
-    timer.current = setTimeout(() => setSyncing(null), 1800);
+    timer.current = setTimeout(() => {
+      setSyncing(null);
+      demoToast('Sync simulation completed');
+    }, 1800);
   };
 
   const pending = allIntegrations.filter(i => i.status === 'disconnected').map(i => i.name).join(', ');
 
   return (
-    <Page title="Integrations" description={`${countOf('connected')} of ${allIntegrations.length} systems are connected. ${pending} is not connected yet.`}>
+    <Page title="Integrations" description={`Demo statuses: ${countOf('connected')} of ${allIntegrations.length} systems are shown as connected. ${pending} is shown as disconnected.`}>
+      <Notice title="Demo data">Connection statuses, last sync times and figures are simulated. No live connection is verified.</Notice>
       <StatStrip stats={[
         { label: 'Total', icon: Plug, value: allIntegrations.length },
         { label: 'Connected', icon: CircleCheck, value: countOf('connected') },
@@ -61,7 +65,7 @@ export function IntegrationCenter() {
             <CardButton onClick={() => setSelected(neo)} className="text-lg font-semibold">{neo.name}</CardButton>
             <StatusBadge status={statusMeta[neo.status]} /><Badge>Main CRM</Badge>
           </div>
-          <p className="mt-1 max-w-[70ch] text-ink-2">TripAI sends lead data to NEO CONNECT. It does not replace it. NEO routes the leads, runs the follow-ups and tracks each customer from the first ad click to the closed deal.</p>
+          <p className="mt-1 max-w-[70ch] text-ink-2">The proposed integration sends lead data to NEO CONNECT, where routing, follow-ups and customer tracking can take place.</p>
         </div>
         <div className="w-80 max-md:w-full"><FigureRow items={neo.stats.slice(0, 3)} /></div>
       </Card>
@@ -100,6 +104,7 @@ export function IntegrationCenter() {
             footer={selected.status === 'disconnected'
               ? <Button variant="primary" icon={Plug} onClick={() => demoToast(`Connect ${selected.name}`)}>Connect</Button>
               : <Button icon={Settings2} onClick={() => demoToast(`Configure ${selected.name}`)}>Configure</Button>}>
+            <Notice title="Demo data">Connection status, last sync and figures are simulated.</Notice>
             <p className="text-ink-2">{selected.description}</p>
             <div>
               <SectionLabel>Details</SectionLabel>
